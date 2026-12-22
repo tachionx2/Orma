@@ -17,7 +17,7 @@ android {
     signingConfigs {
         create("orma") {
             storeFile = rootProject.file("signing/orma.p12")
-            storePassword = rootProject.file("signing/password.txt").takeIf { it.exists() }?.readText()?.trim()
+            storePassword = System.getenv("ORMA_PASSWORD")?.trim()
             keyAlias = "orma"; keyPassword = storePassword; storeType = "pkcs12"
         }
     }
@@ -25,7 +25,8 @@ android {
         release {
             isMinifyEnabled = true; isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("orma")
+            // without the secret (forks, first tests) the build still works, signed for testing only
+            signingConfig = signingConfigs.getByName(if (System.getenv("ORMA_PASSWORD").isNullOrBlank()) "debug" else "orma")
         }
     }
     splits { abi { isEnable = true; reset(); include("arm64-v8a", "x86_64"); isUniversalApk = false } }

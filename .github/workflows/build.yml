@@ -17,6 +17,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
       - name: Tests and APK
+        env: { ORMA_PASSWORD: "${{ secrets.ORMA_PASSWORD }}" }
         run: |
           mkdir -p out
           set -o pipefail
@@ -37,6 +38,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with: { name: dbg, path: dbg }
+      - name: Release to download
+        if: success()
+        env: { GH_TOKEN: "${{ github.token }}", ORMA_PASSWORD: "${{ secrets.ORMA_PASSWORD }}" }
+        run: |
+          if [ -z "$ORMA_PASSWORD" ]; then echo "no signing secret: no release"; exit 0; fi
+          gh release view orma-latest >/dev/null 2>&1 || gh release create orma-latest --title "Orma" --notes "Ultima versione di Orma per Android (arm64). Scarica Orma.apk e aprilo sul telefono."
+          gh release upload orma-latest out/Orma.apk --clobber
       - name: Publish result on branch "build"
         if: always()
         env: { TOKEN: "${{ github.token }}" }

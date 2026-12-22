@@ -9,6 +9,6 @@ App Android per tenere traccia di soldi, cibo e movimento con una frase detta o 
 
 Ogni push su `main` esegue i test, crea l'APK firmato e lo prova su un emulatore. Risultati nei rami `build` (APK) e `phone` (immagini).
 
-`signing/` contiene la chiave di firma e la sua password: il repository deve restare privato. Senza questa chiave non si può aggiornare l'app già installata.
+`signing/orma.p12` è la chiave di firma, cifrata. La password non è nel repository: sta nel segreto Actions `ORMA_PASSWORD`. L'APK da scaricare è nella release `orma-latest`.
 
 Alimenti: USDA National Nutrient Database SR28 (pubblico dominio). Valori di riferimento: EFSA; limiti OMS. Carattere: Schibsted Grotesk (SIL OFL 1.1, vedi `OFL.txt`).
