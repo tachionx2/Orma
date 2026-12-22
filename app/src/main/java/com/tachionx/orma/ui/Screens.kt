@@ -98,7 +98,8 @@ private fun LazyListScope.rows(l: List<Entry>, open: (List<Long>) -> Unit) = ite
         T(big, size = 48, w = FontWeight.Bold, lines = 1); T(sub); Bars(nav.range, k, v, goal, nav.sel, more, fmt) { nav.sel = it }; extra()
     }
 }
-fun title(r: Range, off: Int, a: LocalDate, b: LocalDate): String { fun f(d: LocalDate, p: String) = d.format(DateTimeFormatter.ofPattern(p, Fmt.loc)); return when {
+fun title(r: Range, off: Int, a: LocalDate, b: LocalDate): String { fun f(d: LocalDate, p: String) = d.format(DateTimeFormatter.ofPattern(p, Fmt.loc))
+            return when {
     r == Range.DAY -> if (off == 0) tr("Oggi", "Today") else Txt.cap(f(a, "EEEE d MMMM")); r == Range.MONTH && a.dayOfMonth == 1 -> Txt.cap(f(a, "LLLL yyyy")); r == Range.YEAR -> a.year.toString()
     else -> f(a, "d MMM") + " – " + f(b.minusDays(1), "d MMM") } }
 
@@ -188,7 +189,8 @@ private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.fi
         Head(tr("Peso: ", "Weight: ") + Fmt.n(w.last().kg, 1) + " kg"); if (t != null) Dim(tr("Obiettivo ", "Goal ") + Fmt.n(t, 1) + " kg" + if (g.weeks > 0) tr(", circa ${g.weeks} settimane", ", about ${g.weeks} weeks") else "")
         Canvas(Modifier.fillMaxWidth().height(110.dp).padding(vertical = 10.dp)) {
             val mx = max(w.maxOf { it.kg }, t ?: 0.0) + .3; val mn = minOf(w.minOf { it.kg }, t ?: 999.0) - .3; val t0 = w.first().t; val span = max(1L, w.last().t - t0)
-            fun x(e: Entry) = if (w.size == 1) size.width / 2 else 6.dp.toPx() + (e.t - t0).toFloat() / span * (size.width - 12.dp.toPx()); fun y(k: Double) = ((mx - k) / (mx - mn)).toFloat() * size.height
+            fun x(e: Entry) = if (w.size == 1) size.width / 2 else 6.dp.toPx() + (e.t - t0).toFloat() / span * (size.width - 12.dp.toPx())
+            fun y(k: Double) = ((mx - k) / (mx - mn)).toFloat() * size.height
             if (t != null) drawLine(dim, Offset(0f, y(t)), Offset(size.width, y(t)), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 10f)))
             val p = Path(); w.forEachIndexed { i, e -> if (i == 0) p.moveTo(x(e), y(e.kg)) else p.lineTo(x(e), y(e.kg)) }
             drawPath(p, c, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)); drawCircle(c, 5.dp.toPx(), Offset(x(w.last()), y(w.last().kg)))

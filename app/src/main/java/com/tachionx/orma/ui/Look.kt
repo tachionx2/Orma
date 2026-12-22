@@ -61,7 +61,8 @@ val Grotesk = FontFamily(Font(R.font.grotesk_400, FontWeight.Normal), Font(R.fon
     val p = if (dark) Dark else Light
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val cs = base.copy(primary = p.ink, onPrimary = p.bg, background = p.bg, onBackground = p.ink, surface = p.bg, onSurface = p.ink, onSurfaceVariant = p.dim, surfaceVariant = p.soft, surfaceContainerLow = p.bg, surfaceContainerHigh = p.bg, surfaceContainerHighest = p.soft, secondaryContainer = p.soft, onSecondaryContainer = p.ink, outline = p.dim, outlineVariant = p.line, primaryContainer = p.ink, onPrimaryContainer = p.bg)
-    val t = Typography().run { fun TextStyle.g() = copy(fontFamily = Grotesk); copy(bodyLarge = bodyLarge.g(), bodyMedium = bodyMedium.g(), bodySmall = bodySmall.g(), labelLarge = labelLarge.g(), labelMedium = labelMedium.g(), labelSmall = labelSmall.g(), titleLarge = titleLarge.g(), titleMedium = titleMedium.g(), titleSmall = titleSmall.g(), headlineLarge = headlineLarge.g(), headlineMedium = headlineMedium.g(), headlineSmall = headlineSmall.g()) }
+    val t = Typography().run { fun TextStyle.g() = copy(fontFamily = Grotesk)
+            copy(bodyLarge = bodyLarge.g(), bodyMedium = bodyMedium.g(), bodySmall = bodySmall.g(), labelLarge = labelLarge.g(), labelMedium = labelMedium.g(), labelSmall = labelSmall.g(), titleLarge = titleLarge.g(), titleMedium = titleMedium.g(), titleSmall = titleSmall.g(), headlineLarge = headlineLarge.g(), headlineMedium = headlineMedium.g(), headlineSmall = headlineSmall.g()) }
     CompositionLocalProvider(LocalPal provides p) { MaterialTheme(colorScheme = cs, typography = t) { CompositionLocalProvider(LocalContentColor provides p.ink, LocalTextStyle provides TextStyle(fontFamily = Grotesk, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = "tnum"), content = content) } }
 }
 
