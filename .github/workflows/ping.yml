@@ -1,0 +1,11 @@
+name: Prova
+on: { push: { branches: [prova] } }
+permissions: { contents: write }
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "Orma build"; git config user.email "build@users.noreply.github.com"
+          date > ok.txt; nproc >> ok.txt; free -g >> ok.txt; git add ok.txt; git commit -qm ok; git push -q origin HEAD:prova-ok
