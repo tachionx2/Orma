@@ -30,6 +30,8 @@ jobs:
           cp app/build/outputs/apk/release/app-x86_64-release.apk dbg/release.apk || true
           cp app/build/test-results/testDebugUnitTest/*.xml out/ 2>/dev/null || true
           if [ -f out/Orma.apk ]; then $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs out/Orma.apk > out/signature.txt; fi
+          echo "secret: ${{ secrets.ORMA_PASSWORD != '' }}" > out/secret.txt
+          cp $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/lib/apksigner.jar out/ || true
           tail -c 60000 out/build.log > out/b && mv out/b out/build.log
           echo "${{ job.status }} ${{ github.sha }} run ${{ github.run_number }}" > out/status.txt
       - uses: actions/upload-artifact@v4
