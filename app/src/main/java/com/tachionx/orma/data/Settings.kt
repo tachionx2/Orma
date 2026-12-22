@@ -1,0 +1,27 @@
+package com.tachionx.orma.data
+
+import com.tachionx.orma.core.Me
+import org.json.JSONObject
+
+data class Settings(
+    val setUp: Boolean = false, val lang: String = "it", val theme: String = "auto", val start: Long = 0, val first: Int = 1,
+    val me: Me = Me(), val addBurned: Boolean = true, val stepGoal: Int = 8000, val trackSteps: Boolean = false,
+    val nMoney: Boolean = false, val nFood: Boolean = false, val nSit: Boolean = false, val sitMin: Int = 60, val nEvening: Boolean = false,
+    val runAct: String = "", val runStart: Long = 0, val runSteps: Int = 0,
+) {
+    fun json() = JSONObject().apply {
+        put("setUp", setUp); put("lang", lang); put("theme", theme); put("start", start); put("first", first)
+        put("sex", me.sex); put("age", me.age); put("h", me.h); put("w", me.w); put("mode", me.mode); put("target", me.target); put("rate", me.rate); put("fixedKcal", me.fixedKcal)
+        put("addBurned", addBurned); put("stepGoal", stepGoal); put("trackSteps", trackSteps)
+        put("nMoney", nMoney); put("nFood", nFood); put("nSit", nSit); put("sitMin", sitMin); put("nEvening", nEvening)
+        put("runAct", runAct); put("runStart", runStart); put("runSteps", runSteps)
+    }
+    companion object {
+        fun of(j: JSONObject): Settings { val d = Settings(); val m = d.me; return Settings(
+            j.optBoolean("setUp"), j.optString("lang", d.lang), j.optString("theme", d.theme), j.optLong("start"), j.optInt("first", 1).coerceIn(1, 28),
+            Me(j.optString("sex", m.sex), j.optInt("age", m.age), j.optDouble("h", m.h), j.optDouble("w", m.w), j.optString("mode", m.mode), j.optDouble("target", m.target), j.optDouble("rate", m.rate), j.optInt("fixedKcal", m.fixedKcal)),
+            j.optBoolean("addBurned", true), j.optInt("stepGoal", d.stepGoal), j.optBoolean("trackSteps"),
+            j.optBoolean("nMoney"), j.optBoolean("nFood"), j.optBoolean("nSit"), j.optInt("sitMin", d.sitMin), j.optBoolean("nEvening"),
+            j.optString("runAct"), j.optLong("runStart"), j.optInt("runSteps")) }
+    }
+}

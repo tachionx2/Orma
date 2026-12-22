@@ -1,0 +1,100 @@
+it	Ho speso dodici euro di benzina	0	m|-1200|carburante|Benzina	
+it	speso 12 euro e 50 al supermercato	0	m|-1250|alimentari|Supermercato	
+it	12,50 € caffè e cornetto	0	m|-1250|bar|Caffè cornetto	
+it	ho speso 12 euro di benzina e 30 di spesa	0	m|-1200|carburante|Benzina ; m|-3000|alimentari|Spesa	
+it	benzina 40, farmacia 12,30	0	m|-4000|carburante|Benzina ; m|-1230|salute|Farmacia	
+it	pagato 1.200 euro di affitto	0	m|-120000|casa_fissa|Affitto	
+it	ieri ho pagato trentacinque euro dal dentista	-1	m|-3500|salute|Dentista	
+it	stipendio 2100 euro	0	m|210000|entrata|Stipendio	
+it	ricevuto 50 euro da Luca	0	m|5000|entrata|Luca	
+it	comprato 2 chili di mele a 5 euro	0	m|-500|alimentari|2 chili mele	
+it	3 pizze 24 euro	0	m|-2400|bar|3 pizze	
+it	ho mangiato una pizza margherita e una birra	0	f|pizza|300 ; f|birra|330	
+it	mangiato 200 grammi di pasta al pomodoro	0	f|pasta al pomodoro|200	
+it	due uova, una fetta di pane integrale e un caffè	0	f|uovo|100 ; f|pane integrale|30 ; f|caffe|30	
+it	panino con prosciutto cotto e formaggio	0	f|pane|80 ; f|prosciutto cotto|50 ; f|formaggio|40	
+it	un bicchiere di vino rosso	0	f|vino|125	
+it	ho mangiato un piatto di pasta al pesto e mezza mela	0	f|pasta al pesto|260 ; f|mela|90	
+it	colazione con cappuccino e cornetto	0	f|cappuccino|155 ; f|cornetto|60	
+it	caffè senza zucchero	0	f|caffe|30	
+it	insalata con tonno, mais e pomodori	0	f|insalata|80 ; f|tonno|60 ; f|mais|40 ; f|pomodoro|60	
+it	ho mangiato la pizza al ristorante 14 euro	0	m|-1400|bar|Pizza ristorante ; f|pizza|300	ristorante
+it	corso 30 minuti	0	s|corsa|30|0|324	
+it	ho corso 5 km in 28 minuti	0	s|corsa|28|5|371	
+it	un'ora e mezza di bici	0	s|bici|90|0|679	
+it	nuotato mezz'ora	0	s|nuoto|30|0|195	
+it	ho fatto 8000 passi	0	p|8000	
+it	fatto 45 minuti di palestra	0	s|pesi|45|0|234	
+it	peso 78,4 kg	0	w|78.4	
+it	ho speso 15 euro di taxi, mangiato un gelato e corso 20 minuti	0	m|-1500|trasporti|Taxi ; f|gelato|100 ; s|corsa|20|0|216	
+it	lunedì ho speso 20 euro per un regalo	-1	m|-2000|regali|Regalo	
+it	ho mangiato una mela e 30 minuti di bici	0	s|bici|30|0|226 ; f|mela|180	
+it	ho fatto la spesa 54,20 euro	0	m|-5420|alimentari|Spesa	
+it	speso 30 euro per il corso di yoga	0	m|-3000|personale|Corso yoga	
+it	bolletta della luce ottantasette euro e venti	0	m|-8720|utenze|Bolletta luce	
+it	150 g di petto di pollo con 80 g di riso e un filo d'olio	0	f|pollo|150 ; f|riso|80 ; f|olio|5	
+it	un po' di nutella	0	f|nutella|10	
+it	un gelato grande	0	f|gelato|140	
+it	mangiato un ossobuco	0	f|ossobuco|180	
+it	due birre e un hamburger con patatine fritte	0	f|birra|660 ; f|hamburger|110 ; f|patatine fritte|120	
+it	spesi centoventi euro da ikea	0	m|-12000|casa|Ikea	
+it	tre giorni fa 18 euro cinema	-3	m|-1800|personale|Cinema	
+it	yogurt greco con miele e noci	0	f|yogurt greco|150 ; f|miele|10 ; f|noci|15	
+it	ho preso un caffè 1,20 euro	0	m|-120|bar|Caffè	
+it	sugo; il gatto è bello	0	f|sugo|80	gatto,bello
+it	speso 1500	0	m|-150000|altro|	
+it	mangiato due fette di pane con burro e marmellata	0	f|pane|60 ; f|burro|10 ; f|marmellata|20	
+it	ho mangiato un etto e mezzo di riso	0	f|riso|150	
+it	una ciotola di fragole con panna montata	0	f|fragola|150 ; f|panna montata|20	
+it	pasta e fagioli e un'arancia	0	f|zuppa di legumi|318 ; f|arancia|150	
+it	ho bevuto mezzo litro di acqua	0	f|acqua|500	
+it	speso €7,90 in farmacia e €23 al mercato	0	m|-790|salute|Farmacia ; m|-2300|alimentari|Mercato	
+it	ho speso venti euro per il parrucchiere e quindici di taxi	0	m|-2000|personale|Parrucchiere ; m|-1500|trasporti|Taxi	
+it	incassato 300 euro	0	m|30000|entrata|	
+it	l'altro ieri ho pagato 60 euro di gas	-2	m|-6000|utenze|Gas	
+it	venerdì scorso 45 euro ristorante	-4	m|-4500|bar|Ristorante	
+it	ho camminato 6 km	0	s|camminata|75|6|223	
+it	passeggiata di un'ora	0	s|camminata|60|0|218	
+it	giocato a padel un'ora e un quarto	0	s|padel|75|0|488	
+it	fatto 10.000 passi	0	p|10000	
+it	peso 81 chili	0	w|81	
+it	una manciata di mandorle	0	f|mandorle|30	
+it	3 palline di gelato	0	f|gelato|150	
+it	2 lattine di coca cola	0	f|coca cola|660	
+it	pollo al curry con riso	0	f|curry|238 ; f|riso|200	
+it	un cucchiaio di olio e un cucchiaino di zucchero	0	f|olio|12 ; f|zucchero|5	
+it	pasta con tonno, olive e pomodorini, una mela	0	f|pasta|220 ; f|tonno|60 ; f|olive|15 ; f|pomodoro|60 ; f|mela|180	
+it	quarantadue euro e novanta di scarpe	0	m|-4290|vestiti|Scarpe	
+it	speso 1.250,00 euro dal meccanico	0	m|-125000|auto|Meccanico	
+it	yoga 45 min	0	s|yoga|45|0|88	
+it	mangiato 3 fette di prosciutto crudo e melone	0	f|prosciutto crudo|45 ; f|melone|200	
+it	insalata senza olio	0	f|insalata|80	
+it	ciao come stai	0		ciao,come,stai
+en	I spent twelve euros on petrol	0	m|-1200|carburante|Petrol	
+en	spent 25 on groceries and 8 at the bar	0	m|-2500|alimentari|Groceries ; m|-800|bar|Bar	
+en	ate two eggs and a slice of bread	0	f|uovo|100 ; f|pane|30	
+en	I had a cheeseburger and fries	0	f|cheeseburger|120 ; f|patatine fritte|120	
+en	a glass of red wine	0	f|vino|125	
+en	ran 5 km in 27 minutes	0	s|corsa|27|5|371	
+en	yesterday I paid 40 euros for the dentist	-1	m|-4000|salute|Dentist	
+en	half an hour of swimming	0	s|nuoto|30|0|195	
+en	salary 2500 euros	0	m|250000|entrata|Salary	
+en	I walked 6000 steps	0	p|6000	
+en	an apple and a coffee without sugar	0	f|mela|180 ; f|caffe|30	
+en	one hundred and twenty euros rent	0	m|-12000|casa_fissa|Rent	
+en	chicken breast 150 g with rice	0	f|pollo|150 ; f|riso|150	
+en	I weigh 81.5 kg	0	w|81.5	
+en	bowl of oatmeal with blueberries	0	f|avena|40 ; f|mirtilli|80	
+en	lunch 12 euros	0	m|-1200|bar|Lunch	
+en	I ate a hundred grams of rice	0	f|riso|100	
+en	two glasses of milk	0	f|latte|400	
+en	spent $5.50 on coffee	0	m|-550|bar|Coffee	
+en	grilled vegetables and 200 g of salmon	0	f|verdure grigliate|208 ; f|salmone|200	
+en	walked for an hour and a half	0	s|camminata|90|0|328	
+en	two days ago I spent 30 euros at the pharmacy	-2	m|-3000|salute|Pharmacy	
+en	bought a present for forty five euros	0	m|-4500|regali|Present	
+en	a small ice cream	0	f|gelato|65	
+en	a can of coke and a hot dog	0	f|coca cola|330 ; f|hot dog|100	
+en	an egg, two slices of brown bread and more butter	0	f|uovo|50 ; f|pane integrale|60 ; f|burro|10	
+en	cycled 20 km in 50 minutes	0	s|bici|50|20|585	
+en	on Friday I paid 18 euros for the cinema	-4	m|-1800|personale|Cinema	

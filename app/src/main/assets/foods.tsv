@@ -1,0 +1,325 @@
+mela;mele	apple;apples	Mela	Apple	180	180	60	52 0.3 13.8 10.4 0.2 0 2.4 1 3 4.6 0 0.2 2.2 0.02 0.03 0.1 0.04 3 0 6 0.1 107 5 0 0	09003
+pera;pere	pear;pears	Pera	Pear	180	180	60	57 0.4 15.2 9.8 0.1 0 3.1 1 1 4.3 0 0.1 4.4 0.01 0.03 0.2 0.03 7 0 9 0.2 116 7 0.1 0	09252
+banana;banane	banana;bananas	Banana	Banana	120	120	60	89 1.1 22.8 12.2 0.3 0.1 2.6 1 3 8.7 0 0.1 0.5 0.03 0.07 0.7 0.37 20 0 5 0.3 358 27 0.1 0	09040
+arancia;arance	orange;oranges	Arancia	Orange	150	150	60	47 0.9 11.8 9.3 0.1 0 2.4 0 11 53.2 0 0.2 0 0.09 0.04 0.3 0.06 30 0 40 0.1 181 10 0.1 0	09200
+mandarino;mandarini;clementina;clementine	tangerine;tangerines;clementine;clementines;mandarin	Mandarino	Tangerine	75	75	40	53 0.8 13.3 10.6 0.3 0 1.8 2 34 26.7 0 0.2 0 0.06 0.04 0.4 0.08 16 0 37 0.1 166 12 0.1 0	09218
+limone;limoni	lemon;lemons	Limone	Lemon	60	60	10	29 1.1 9.3 2.5 0.3 0 2.8 2 1 53 0 0.1 0 0.04 0.02 0.1 0.08 11 0 26 0.6 138 8 0.1 0	09150
+pompelmo;pompelmi	grapefruit	Pompelmo	Grapefruit	200	200	60	42 0.8 10.7 6.9 0.1 0 1.6 0 58 31.2 0 0.1 0 0.04 0.03 0.2 0.05 13 0 22 0.1 135 9 0.1 0	09112
+kiwi	kiwi;kiwis	Kiwi	Kiwi	75	75	40	61 1.1 14.7 9 0.5 0 3 3 4 92.7 0 1.5 40.3 0.03 0.03 0.3 0.06 25 0 34 0.3 312 17 0.1 0	09148
+fragola;fragole	strawberry;strawberries	Fragola	Strawberry	150	15	60	32 0.7 7.7 4.9 0.3 0 2 1 1 58.8 0 0.3 2.2 0.02 0.02 0.4 0.05 24 0 16 0.4 153 13 0.1 0	09316
+ciliegia;ciliegie	cherry;cherries	Ciliegia	Cherry	150	8	60	63 1.1 16 12.8 0.2 0 2.1 0 3 7 0 0.1 2.1 0.03 0.03 0.2 0.05 4 0 13 0.4 222 11 0.1 0	09070
+pesca;pesche;nettarina;nettarine	peach;peaches;nectarine	Pesca	Peach	150	150	60	39 0.9 9.5 8.4 0.3 0 1.5 0 16 6.6 0 0.7 2.6 0.02 0.03 0.8 0.03 4 0 6 0.3 190 9 0.2 0	09236
+albicocca;albicocche	apricot;apricots	Albicocca	Apricot	120	40	60	48 1.4 11.1 9.2 0.4 0 2 1 96 10 0 0.9 3.3 0.03 0.04 0.6 0.05 9 0 13 0.4 259 10 0.2 0	09021
+uva	grapes	Uva	Grapes	150	5	60	69 0.7 18.1 15.5 0.2 0.1 0.9 2 3 3.2 0 0.2 14.6 0.07 0.07 0.2 0.09 2 0 10 0.4 191 7 0.1 0	09132
+melone	cantaloupe;melon	Melone	Cantaloupe	200	200	80	34 0.8 8.2 7.9 0.2 0.1 0.9 16 169 36.7 0 0.1 2.5 0.04 0.02 0.7 0.07 21 0 9 0.2 267 12 0.2 0	09181
+anguria;cocomero	watermelon	Anguria	Watermelon	300	300	80	30 0.6 7.5 6.2 0.1 0 0.4 1 28 8.1 0 0.1 0.1 0.03 0.02 0.2 0.04 3 0 7 0.2 112 10 0.1 0	09326
+ananas	pineapple	Ananas	Pineapple	150	80	60	50 0.5 13.1 9.8 0.1 0 1.4 1 3 47.8 0 0 0.7 0.08 0.03 0.5 0.11 18 0 13 0.3 109 12 0.1 0	09266
+mango	mango	Mango	Mango	200	200	60	60 0.8 15 13.7 0.4 0.1 1.6 1 54 36.4 0 0.9 4.2 0.03 0.04 0.7 0.12 43 0 11 0.2 168 10 0.1 0	09176
+mirtilli;mirtillo	blueberries;blueberry	Mirtilli	Blueberries	80	2	40	57 0.7 14.5 10 0.3 0 2.4 1 3 9.7 0 0.6 19.3 0.04 0.04 0.4 0.05 6 0 6 0.3 77 6 0.2 0	09050
+lamponi;lampone	raspberries;raspberry	Lamponi	Raspberries	80	4	40	52 1.2 11.9 4.4 0.7 0 6.5 1 2 26.2 0 0.9 7.8 0.03 0.04 0.6 0.06 21 0 25 0.7 151 22 0.4 0	09302
+fico;fichi	fig;figs	Fico	Fig	100	50	50	74 0.8 19.2 16.3 0.3 0.1 2.9 1 7 2 0 0.1 4.7 0.06 0.05 0.4 0.11 6 0 35 0.4 232 17 0.1 0	09089
+prugna;prugne;susine	plum;plums	Prugna	Plum	120	60	60	46 0.7 11.4 9.9 0.3 0 1.4 0 17 9.5 0 0.3 6.4 0.03 0.03 0.4 0.03 5 0 6 0.2 157 7 0.1 0	09279
+cachi;caco	persimmon;persimmons	Cachi	Persimmon	170	170	60	70 0.6 18.6 12.5 0.2 0 3.6 1 81 7.5 0 0.7 2.6 0.03 0.02 0.1 0.1 8 0 8 0.1 161 9 0.1 0	09263
+melagrana;melograno	pomegranate	Melagrana	Pomegranate	120	250	40	83 1.7 18.7 13.7 1.2 0.1 4 3 0 10.2 0 0.6 16.4 0.07 0.05 0.3 0.07 38 0 10 0.3 236 12 0.3 0	09286
+datteri;dattero	date;dates	Datteri	Date	40	20	20	277 1.8 75 66.5 0.1 0 6.7 1 7 0 0 0 2.7 0.05 0.06 1.6 0.25 15 0 64 0.9 696 54 0.4 0	09421
+uvetta;uva passa	raisins	Uvetta	Raisins	30	1	15	299 3.1 79.2 59.2 0.5 0.1 3.7 11 0 2.3 0 0.1 3.5 0.11 0.13 0.8 0.17 5 0 50 1.9 749 32 0.2 0	09298
+avocado	avocado;avocados	Avocado	Avocado	80	160	50	160 2 8.5 0.7 14.7 2.1 6.7 7 7 10 0 2.1 21 0.07 0.13 1.7 0.26 81 0 12 0.6 485 29 0.6 0	09037
+pomodoro;pomodori;pomodorini	tomato;tomatoes	Pomodoro	Tomato	150	120	60	18 0.9 3.9 2.6 0.2 0 1.2 5 42 13.7 0 0.5 7.9 0.04 0.02 0.6 0.08 15 0 10 0.3 237 11 0.2 0	11529
+insalata;insalata verde;lattuga	lettuce;green salad;salad	Insalata	Lettuce	80	80	30	15 1.4 2.9 0.8 0.1 0 1.3 28 370 9.2 0 0.2 126.3 0.07 0.08 0.4 0.09 38 0 36 0.9 194 13 0.2 0	11253
+rucola	rocket;arugula	Rucola	Rocket	40	40	20	25 2.6 3.6 2 0.7 0.1 1.6 27 119 15 0 0.4 108.6 0.04 0.09 0.3 0.07 97 0 160 1.5 369 47 0.5 0	11959
+spinaci	spinach	Spinaci	Spinach	180	180	60	23 3 3.8 0.4 0.3 0 2.4 70 524 9.8 0 2.1 493.6 0.1 0.24 0.5 0.24 146 0 136 3.6 466 87 0.8 0	11458
+carota;carote	carrot;carrots	Carota	Carrot	80	80	50	41 0.9 9.6 4.7 0.2 0 2.8 69 835 5.9 0 0.7 13.2 0.07 0.06 1 0.14 19 0 33 0.3 320 12 0.2 0	11124
+zucchina;zucchine	zucchini;courgette;courgettes	Zucchina	Zucchini	180	180	80	15 1.1 2.7 1.7 0.4 0.1 1 3 56 12.9 0 0.1 4.2 0.04 0.02 0.5 0.08 28 0 18 0.4 264 19 0.3 0	11478
+melanzana;melanzane	eggplant;aubergine	Melanzana	Eggplant	180	250	80	35 0.8 8.7 3.2 0.2 0 2.5 1 2 1.3 0 0.4 2.9 0.08 0.02 0.6 0.09 14 0 6 0.3 123 11 0.1 0	11210
+peperone;peperoni	bell pepper;peppers	Peperone	Bell pepper	150	160	60	31 1 6 4.2 0.3 0 2.1 4 157 127.7 0 1.6 4.9 0.05 0.09 1 0.29 46 0 7 0.4 211 12 0.3 0	11821
+broccoli;broccolo	broccoli	Broccoli	Broccoli	200	200	80	35 2.4 7.2 1.4 0.4 0.1 3.3 41 77 64.9 0 1.4 141.1 0.06 0.12 0.6 0.2 108 0 40 0.7 293 21 0.5 0	11091
+cavolfiore	cauliflower	Cavolfiore	Cauliflower	200	200	80	23 1.8 4.1 2.1 0.5 0.1 2.3 15 1 44.3 0 0.1 13.8 0.04 0.05 0.4 0.17 44 0 16 0.3 142 9 0.2 0	11136
+fagiolini	green beans	Fagiolini	Green beans	200	200	80	35 1.9 7.9 3.6 0.3 0.1 3.2 1 32 9.7 0 0.5 47.9 0.07 0.1 0.6 0.06 33 0 44 0.7 146 18 0.3 0	11053
+cetriolo;cetrioli	cucumber;cucumbers	Cetriolo	Cucumber	120	200	50	15 0.7 3.6 1.7 0.1 0 0.5 2 5 2.8 0 0 16.4 0.03 0.03 0.1 0.04 7 0 16 0.3 147 13 0.2 0	11205
+finocchio;finocchi	fennel	Finocchio	Fennel	150	200	60	31 1.2 7.3 3.9 0.2 0.1 3.1 52 48 12 0 0.6 62.8 0.01 0.03 0.6 0.05 27 0 49 0.7 414 17 0.2 0	11957
+cipolla;cipolle	onion;onions	Cipolla	Onion	40	110	30	40 1.1 9.3 4.2 0.1 0 1.7 4 0 7.4 0 0 0.4 0.05 0.03 0.1 0.12 19 0 23 0.2 146 10 0.2 0	11282
+funghi;fungo	mushrooms;mushroom	Funghi	Mushrooms	120	18	60	22 3.1 3.3 2 0.3 0.1 1 5 0 2.1 0.2 0 0 0.08 0.4 3.6 0.1 17 0 3 0.5 318 9 0.5 0	11260
+asparagi;asparago	asparagus	Asparagi	Asparagus	150	16	60	22 2.4 4.1 1.3 0.2 0 2 14 50 7.7 0 1.5 50.6 0.16 0.14 1.1 0.08 149 0 23 0.9 224 14 0.6 0	11012
+carciofo;carciofi	artichoke;artichokes	Carciofo	Artichoke	120	120	60	53 2.9 11.9 1 0.3 0.1 5.7 60 1 7.4 0 0.2 14.8 0.05 0.09 1.1 0.08 89 0 21 0.6 286 42 0.4 0	11008
+zucca	pumpkin	Zucca	Pumpkin	200	200	100	20 0.7 4.9 2.1 0.1 0 1.1 1 288 4.7 0 0.8 0.8 0.03 0.08 0.4 0.04 9 0 15 0.6 230 9 0.2 0	11423
+mais	corn;sweetcorn	Mais	Corn	80	80	40	79 2.4 19.4 5.6 0.5 0.1 2 272 4 8.1 0 0 0 0.04 0.07 1.2 0.06 49 0 5 0.4 186 23 0.5 0	11176
+patata;patate	potato;potatoes	Patata	Potato	200	150	100	87 1.9 20.1 0.9 0.1 0 1.8 4 0 13 0 0 2.2 0.11 0.02 1.4 0.3 10 0 5 0.3 379 22 0.3 0	11365
+patatine fritte;patate fritte	french fries;fries;chips and fish	Patatine fritte	French fries	120	120	60	312 3.4 41.4 0.3 14.7 2.3 3.8 210 0 4.7 0 1.7 11.2 0.17 0.04 3 0.37 30 0 18 0.8 579 35 0.5 0	21138
+patatine in busta;patatine;chips	crisps;potato chips;chips	Patatine in busta	Crisps	30	30	15	532 6.4 53.8 0.3 34 3.4 3.1 527 0 21.6 0 10.4 22.1 0.21 0.09 4.8 0.53 29 0 21 1.3 1196 63 1.1 0	19411
+minestrone;zuppa di verdure	minestrone;vegetable soup	Minestrone	Minestrone	300	300	100	34 1.8 4.7 0 1 0.2 0.4 254 49 0.5 0 0 0 0.02 0.02 0.4 0.04 21 0 14 0.4 130 3 0.3 0	06440
+lenticchie	lentils	Lenticchie	Lentils	180	180	80	116 9 20.1 1.8 0.4 0.1 7.9 2 0 1.5 0 0.1 1.7 0.17 0.07 1.1 0.18 181 0 19 3.3 369 36 1.3 0	16070
+ceci	chickpeas	Ceci	Chickpeas	180	180	80	164 8.9 27.4 4.8 2.6 0.3 7.6 7 1 1.3 0 0.3 4 0.12 0.06 0.5 0.14 172 0 49 2.9 291 48 1.5 0	16057
+fagioli;borlotti;cannellini	beans	Fagioli	Beans	180	180	80	127 8.7 22.8 0.3 0.5 0.1 6.4 1 0 1.2 0 0 8.4 0.16 0.06 0.6 0.12 130 0 35 2.2 405 42 1 0	16028
+piselli	peas	Piselli	Peas	150	150	60	84 5.4 15.6 5.9 0.2 0 5.5 3 40 14.2 0 0.1 25.9 0.26 0.15 2 0.22 63 0 27 1.5 271 39 1.2 0	11305
+hummus	hummus	Hummus	Hummus	50	50	30	166 7.9 14.3 0 9.6 1.4 6 379 0 0 0 0 0 0.18 0.06 0.6 0.2 83 0 38 2.4 228 71 1.8 0	16158
+tofu	tofu	Tofu	Tofu	125	125	60	78 9 2.9 0.6 4.2 0.8 0.9 12 0 0.2 0 0 2.4 0.06 0.06 0.1 0.07 19 0 201 1.6 148 37 0.8 0	16126
+pasta;spaghetti;penne;maccheroni;fusilli;rigatoni;linguine;pasta in bianco	pasta;spaghetti;penne;macaroni;noodles	Pasta	Pasta	220	220	220	158 5.8 30.9 0.6 0.9 0.2 1.8 1 0 0 0 0.1 0 0.02 0.02 0.4 0.05 7 0 7 0.5 44 18 0.5 0	20421
+riso;riso bianco	rice	Riso	Rice	200	200	150	130 2.7 28.2 0.1 0.3 0.1 0.4 1 0 0 0 0 0 0.02 0.01 0.4 0.09 3 0 10 0.2 35 12 0.5 0	20445
+riso integrale	brown rice	Riso integrale	Brown rice	200	200	150	123 2.7 25.6 0.2 1 0.3 1.6 4 0 0 0 0.2 0.2 0.18 0.07 2.6 0.12 9 0 3 0.6 86 39 0.7 0	20037
+farro;orzo	barley;spelt	Farro	Barley	200	200	150	123 2.3 28.2 0.3 0.4 0.1 3.8 3 0 0 0 0 0.8 0.08 0.06 2.1 0.12 16 0 11 1.3 93 22 0.8 0	20006
+quinoa	quinoa	Quinoa	Quinoa	180	180	120	120 4.4 21.3 0.9 1.9 0.2 2.8 7 0 0 0 0.6 0 0.11 0.11 0.4 0.12 42 0 17 1.5 172 64 1.1 0	20137
+couscous;cous cous	couscous	Couscous	Couscous	180	180	120	112 3.8 23.2 0.1 0.2 0 1.4 5 0 0 0 0.1 0.1 0.06 0.03 1 0.05 15 0 8 0.4 58 8 0.3 0	20029
+polenta	polenta	Polenta	Polenta	60	60	60	355 8.4 74.8 0 1.7 0.2 7.1 1348 0 0 0 0 0 0.68 0.39 4.6 0.39 375 0 350 4.7 170 49 1 0	20325
+pane;pane bianco;panino;panini;rosetta;baguette;ciabatta;filone	bread;white bread;baguette;roll;sandwich	Pane	Bread	80	80	80	272 10.8 51.9 4.6 2.4 0.5 2.2 602 0 0 0 0.2 0.7 0.71 0.43 4.8 0.11 170 0 52 3.9 117 32 1 0	18029
+pane integrale;panino integrale	wholemeal bread;whole wheat bread;brown bread	Pane integrale	Wholemeal bread	80	80	80	252 12.4 42.7 4.3 3.5 0.7 6 455 0 0 0 2.7 7.8 0.39 0.17 4.4 0.21 42 0 161 2.5 254 75 1.8 4.3	18075
+pancarre;pane in cassetta;toast vuoto	sliced bread	Pancarrè	Sliced bread	50	25	50	266 8.8 49.4 5.7 3.3 0.7 2.7 490 0 0 0 0.2 0.2 0.53 0.24 4.8 0.09 171 0 144 3.6 126 23 0.7 5.7	18069
+piadina;piadine;tortilla;wrap	piadina;tortilla;wrap;flatbread	Piadina	Piadina	100	100	100	306 8.2 49.4 3.7 8 2.9 3.5 736 0 0 0 0 7.2 0.5 0.28 4.4 0.06 149 0 146 3.6 125 22 0.5 0	18364
+focaccia	focaccia	Focaccia	Focaccia	100	100	80	249 8.8 35.8 1.8 7.9 0.9 1.8 561 0 0 0 1.4 5.7 0.47 0.3 3.7 0.11 175 0 35 3.2 114 20 1.3 0	18973
+grissini;grissino	breadsticks	Grissini	Breadsticks	30	6	20	412 12 68.4 1.3 9.5 1.4 3 713 0 0 0 1 2.2 0.59 0.55 5.3 0.07 255 0 22 4.3 124 32 0.9 0	18080
+cracker;crackers	crackers	Cracker	Crackers	30	3	20	418 9.5 74 1.3 8.6 1.7 2.8 941 1 0 0 1.1 25.4 0.7 0.49 6.4 0.09 216 0.1 19 5.6 152 23 0.7 0	18228
+fette biscottate;fetta biscottata	rusk;rusks	Fette biscottate	Rusk	30	8	20	407 13.5 72.3 0 7.2 1.4 0 253 12 0 0 0 0 0.4 0.4 4.6 0.05 103 0.2 27 2.7 245 36 1.1 0	18224
+cereali;corn flakes;cornflakes	cereal;corn flakes;cornflakes	Cereali	Cereal	40	40	30	357 7.5 84.1 9.5 0.4 0.1 3.3 729 490 21 3.6 0.1 0 1.34 1.52 17.9 1.79 583 5 5 28.9 168 39 1 9.5	08020
+muesli;granola	muesli;granola	Muesli	Muesli	50	50	30	489 13.7 53.9 19.8 24.3 4 8.9 26 1 1.2 0 11.1 5.3 0.55 0.35 2.7 0.37 84 0 76 4 539 168 4.2 13.9	08037
+avena;fiocchi d avena;porridge	oats;oatmeal;porridge	Avena	Oats	40	40	30	379 13.2 67.7 1 6.5 1.1 10.1 6 0 0 0 0.4 2 0.46 0.15 1.1 0.1 32 0 52 4.3 362 138 3.6 0	08120
+pizza;pizza margherita;margherita	pizza;pizza margherita	Pizza	Pizza	300	300	150	263 11.9 28.8 3.7 11.1 5.7 3 471 72 0.1 0 0.7 4.2 0.1 0.13 1.3 0.13 122 0.6 228 2.1 201 24 1.5 0.7	21505
+hamburger;panino con hamburger;panino con l hamburger;burger	hamburger;burger	Hamburger	Hamburger	110	110	100	297 16.5 31.5 4.9 12 4.5 1.7 331 9 0 0.1 0.4 4.9 0.32 0.36 5.6 0.21 100 0.9 62 3.1 197 27 2.5 2.4	21107
+cheeseburger	cheeseburger	Cheeseburger	Cheeseburger	120	120	120	270 13.5 25.5 5.2 12.9 5.8 1.9 628 55 0.4 0.1 0.1 5.5 0.32 0.19 3.5 0.37 39 1.3 123 2.3 184 23 2.2 2.6	21090
+hot dog	hot dog	Hot dog	Hot dog	100	100	100	247 10.6 18.4 0 14.8 5.2 0 684 0 0.1 0 0 0 0.24 0.28 3.7 0.05 62 0.5 24 2.4 146 13 2 0	21118
+prosciutto crudo;crudo;prosciutto	prosciutto;parma ham;cured ham	Prosciutto crudo	Prosciutto	50	15	50	235 27 0.3 0 14 4.8 0 2500 0 0 0.7 0.2 0 0.93 0.23 5.3 0.53 4 0.9 7 0.8 371 18 2 0	10152
+prosciutto cotto;cotto	cooked ham;ham	Prosciutto cotto	Cooked ham	50	20	50	163 16.6 3.8 0 8.6 2.9 1.3 1143 0 4 0.7 0.1 0 0.63 0.18 2.9 0.33 7 0.4 24 1 287 22 1.4 0	07029
+salame	salami	Salame	Salami	40	8	40	425 21.7 1.2 1.2 37 13.1 0 1890 0 0 0 0 0 0.93 0.33 5.6 0.55 2 2.8 10 1.5 340 22 4.2 0	07926
+mortadella	mortadella	Mortadella	Mortadella	50	20	50	311 16.4 3 0 25.4 9.5 0 1246 0 0 1 0.2 1.6 0.12 0.15 2.7 0.13 3 1.5 18 1.4 163 11 2.1 0	07050
+bresaola	bresaola	Bresaola	Bresaola	50	10	50	153 31.1 2.8 2.7 1.9 0.9 0 2790 0 0 0 0.4 1.3 0.07 0.16 5.2 0.39 10 1.6 8 2.4 235 19 4.9 0	13350
+speck;pancetta;bacon;guanciale	bacon;pancetta	Speck	Bacon	25	8	25	548 35.7 1.4 0 43.3 14.2 0 2193 11 0 0 0.3 0.1 0.35 0.25 10.6 0.31 2 1.2 10 1.5 539 30 3.4 0	10860
+wurstel;salsiccia;salsicce	sausage;sausages	Wurstel	Sausage	100	100	50	344 19.1 4.3 1.9 27.3 10.2 0.1 743 10 0.1 1 0.3 3.4 0.62 0.23 4.2 0.33 5 1.3 21 1.4 304 18 2.4 0	07089
+pollo;petto di pollo	chicken;chicken breast	Pollo	Chicken	150	150	80	165 31 0 0 3.6 1 0 74 6 0 0.1 0.3 0.3 0.07 0.11 13.7 0.6 4 0.3 15 1 256 29 1 0	05064
+coscia di pollo;pollo arrosto	roast chicken;chicken thigh	Coscia di pollo	Roast chicken	150	120	80	232 23.3 0 0 14.7 4.1 0 102 16 0 0.2 0.2 3.3 0.09 0.19 5.8 0.41 4 0.4 9 1.1 253 22 1.7 0	05094
+nuggets;crocchette di pollo	nuggets;chicken nuggets	Nuggets	Nuggets	96	16	50	326 16.5 14.3 0.1 22.6 4.8 0 708 0 1.3 0 0 8 0.08 0.12 6 0.25 0 0.3 11 0.6 250 22 0.6 0	21246
+tacchino;fesa di tacchino	turkey	Tacchino	Turkey	120	120	60	147 30.1 0 0 2.1 0.6 0 99 3 0 0.3 0.1 0 0.04 0.2 11.8 0.81 9 0.4 9 0.7 249 32 1.7 0	05220
+manzo;carne;bistecca;carne rossa;tagliata;vitello	beef;steak;meat;veal	Manzo	Beef	150	200	80	187 29.5 0 0 6.7 2.6 0 61 0 0 0.1 0.4 1.4 0.07 0.14 7.8 0.55 9 1.6 17 2 369 25 5.6 0	23629
+carne macinata;macinato;polpette;polpetta;ragu	minced meat;ground beef;meatballs;meatball	Carne macinata	Minced meat	120	40	60	250 25.9 0 0 15.4 5.9 0 72 3 0 0 0.1 1.2 0.05 0.18 5.4 0.38 9 2.6 18 2.6 318 21 6.3 0	23568
+maiale;lonza;braciola	pork;pork chop	Maiale	Pork	150	150	80	209 28.6 0 0 9.6 3.5 0 58 2 0.6 0.7 0.2 0 1.02 0.33 5.9 0.55 1 0.7 18 1.1 425 28 2.5 0	10027
+salmone	salmon	Salmone	Salmon	150	150	60	206 22.1 0 0 12.3 2.4 0 61 69 3.7 13.1 1.1 0.1 0.34 0.14 8 0.65 34 2.8 15 0.3 384 30 0.4 0	15237
+salmone affumicato	smoked salmon	Salmone affumicato	Smoked salmon	50	20	50	117 18.3 0 0 4.3 0.9 0 672 26 0 17.1 1.4 0.1 0.02 0.1 4.7 0.28 2 3.3 11 0.8 175 18 0.3 0	15077
+tonno;tonno in scatola	tuna;canned tuna	Tonno	Tuna	80	80	60	198 29.1 0 0 8.2 1.5 0 416 23 0 6.7 0.9 44 0.04 0.12 12.4 0.11 5 2.2 13 1.4 207 31 0.9 0	15119
+merluzzo;pesce;pesce bianco;orata;branzino;spigola	cod;fish;white fish;sea bass	Merluzzo	Cod	180	200	80	105 22.8 0 0 0.9 0.2 0 78 14 1 1.2 0.8 0.1 0.09 0.08 2.5 0.28 8 1.1 14 0.5 244 42 0.6 0	15016
+sgombro	mackerel	Sgombro	Mackerel	120	120	60	262 23.9 0 0 17.8 4.2 0 83 54 0.4 0 0 0 0.16 0.41 6.8 0.46 2 19 15 1.6 401 97 0.9 0	15047
+sardine;alici;acciughe	sardines;anchovies	Sardine	Sardines	60	12	20	208 24.6 0 0 11.4 1.5 0 307 32 0 4.8 2 2.6 0.08 0.23 5.2 0.17 10 8.9 382 2.9 397 39 1.3 0	15088
+gamberi;gamberetti;gambero	shrimp;prawns	Gamberi	Shrimp	120	10	60	119 22.8 1.5 0 1.7 0.5 0 947 90 0 0.1 2.2 0.4 0.03 0.02 2.7 0.24 24 1.7 91 0.3 170 37 1.6 0	15151
+cozze;vongole	mussels;clams	Cozze	Mussels	100	6	60	172 23.8 7.4 0 4.5 0.8 0 369 91 13.6 0 0 0 0.3 0.42 3 0.1 76 24 33 6.7 268 37 2.7 0	15165
+calamari;calamaro	squid;calamari	Calamari	Squid	150	80	60	175 17.9 7.8 0 7.5 1.9 0 306 11 4.2 0 0 0 0.06 0.46 2.6 0.06 20 1.2 39 1 279 38 1.7 0	15176
+uovo;uova;uovo sodo;uova sode	egg;eggs	Uovo	Egg	100	50	50	155 12.6 1.1 1.1 10.6 3.3 0 124 149 0 2.2 1 0.3 0.07 0.51 0.1 0.12 44 1.1 50 1.2 126 10 1.1 0	01129
+uovo fritto;uova fritte;uova strapazzate;frittata;omelette	fried egg;fried eggs;scrambled eggs;omelette;omelet	Uovo fritto	Fried egg	120	61	60	154 10.6 0.6 0.3 11.7 3.3 0 155 172 0 1.7 1.3 4.5 0.03 0.39 0.1 0.14 39 0.8 48 1.5 117 11 1.1 0	01130
+latte;latte intero	milk;whole milk	Latte	Milk	200	200	100	61 3.1 4.8 5 3.3 1.9 0 43 46 0 0.1 0.1 0.3 0.05 0.17 0.1 0.04 5 0.5 113 0 132 10 0.4 0	01211
+latte scremato;latte parzialmente scremato	skimmed milk;skim milk;semi skimmed milk	Latte scremato	Skimmed milk	200	200	100	50 3.3 4.8 5.1 2 1.3 0 47 28 0.2 0 0 0.2 0.04 0.18 0.1 0.04 5 0.5 120 0 140 11 0.5 0	01174
+latte di soia;bevanda di soia	soy milk	Latte di soia	Soy milk	200	200	100	43 2.6 4.9 3.6 1.5 0.2 0.2 47 55 0 1.1 0.1 3 0.03 0.18 0.4 0.03 9 0.8 123 0.4 122 15 0.3 3.6	16139
+latte di mandorla	almond milk	Latte di mandorla	Almond milk	200	200	100	15 0.6 0.6 0 1.1 0 0 71 43 0 1 2.8 0 0.06 0.05 0.1 0.01 1 0 197 0.3 67 7 0.1 0	14091
+yogurt;yogurt bianco	yogurt;yoghurt;plain yogurt	Yogurt	Yogurt	125	125	125	61 3.5 4.7 4.7 3.3 2.1 0 46 27 0.5 0.1 0.1 0.2 0.03 0.14 0.1 0.03 7 0.4 121 0.1 155 12 0.6 0	01116
+yogurt greco	greek yogurt	Yogurt greco	Greek yogurt	150	150	125	59 10.2 3.6 3.2 0.4 0.1 0 36 1 0 0 0 0 0.02 0.28 0.2 0.06 7 0.8 110 0.1 141 11 0.5 0	01256
+yogurt alla frutta	fruit yogurt	Yogurt alla frutta	Fruit yogurt	125	125	125	102 4.4 19.1 19.1 1.1 0.7 0 58 10 0.7 0 0 0.1 0.04 0.18 0.1 0.04 9 0.5 152 0.1 195 15 0.7 11.4	01121
+mozzarella;bocconcini	mozzarella	Mozzarella	Mozzarella	125	125	60	300 22.2 2.2 1 22.4 13.2 0 627 179 0 0.4 0.2 2.3 0.03 0.28 0.1 0.04 7 2.3 505 0.4 76 20 2.9 0	01026
+parmigiano;grana;parmigiano reggiano;grana padano;pecorino	parmesan;pecorino	Parmigiano	Parmesan	10	30	10	420 28.4 13.9 0.1 27.8 15.4 0 1804 262 0 0.5 0.5 1.7 0.03 0.36 0.1 0.08 6 1.4 853 0.5 180 34 4.2 0	01032
+formaggio;fontina;asiago;provolone;scamorza;sottiletta;edamer	cheese;cheddar	Formaggio	Cheese	50	25	40	351 25.6 2.1 0.6 26.6 17.1 0 876 236 0 0.5 0.2 2.2 0.02 0.32 0.2 0.07 10 1.5 756 0.5 138 28 3.2 0	01035
+ricotta	ricotta	Ricotta	Ricotta	100	100	50	174 11.3 3 0.3 13 8.3 0 84 120 0 0.2 0.1 1.1 0.01 0.2 0.1 0.04 12 0.3 207 0.4 105 11 1.2 0	01036
+gorgonzola	gorgonzola;blue cheese	Gorgonzola	Gorgonzola	40	40	30	353 21.4 2.3 0.5 28.7 18.7 0 1146 198 0 0.5 0.3 2.4 0.03 0.38 1 0.17 36 1.2 528 0.3 256 23 2.7 0	01004
+feta	feta	Feta	Feta	50	50	40	264 14.2 4.1 4.1 21.3 14.9 0 917 125 0 0.4 0.2 1.8 0.15 0.84 1 0.42 32 1.7 493 0.7 62 19 2.9 0	01019
+philadelphia;formaggio spalmabile;stracchino;crescenza	cream cheese	Philadelphia	Cream cheese	40	40	30	350 6.2 5.5 3.8 34.4 20.2 0 314 308 0 0 0.9 2.1 0.02 0.23 0.1 0.06 9 0.2 97 0.1 132 9 0.5 0	01017
+burro	butter	Burro	Butter	10	10	10	717 0.8 0.1 0.1 81.1 51.4 0 643 684 0 0 2.3 7 0.01 0.03 0 0 3 0.2 24 0 24 2 0.1 0	01001
+olio;olio d oliva;olio extravergine	oil;olive oil	Olio	Oil	10	10	10	884 0 0 0 100 13.8 0 2 0 0 0 14.3 60.2 0 0 0 0 0 0 1 0.6 1 0 0 0	04053
+maionese	mayonnaise;mayo	Maionese	Mayonnaise	15	15	15	680 1 0.6 0.6 74.8 11.7 0 635 16 0 0.2 3.3 163 0.01 0.02 0 0.01 5 0.1 8 0.2 20 1 0.1 0	04025
+ketchup	ketchup	Ketchup	Ketchup	15	15	15	101 1 27.4 21.3 0.1 0 0.3 907 26 4.1 0 1.5 3 0.01 0.17 1.4 0.16 9 0 15 0.3 281 13 0.2 21.3	11935
+sugo;salsa di pomodoro;passata;pomodoro sugo	tomato sauce	Sugo	Tomato sauce	80	80	80	24 1.2 5.3 3.6 0.3 0 1.5 474 22 7 0 1.4 2.8 0.02 0.07 1 0.1 9 0 14 1 297 15 0.2 0	11549
+noci;noce	walnuts;walnut	Noci	Walnuts	30	4	15	654 15.2 13.7 2.6 65.2 6.1 6.7 2 1 1.3 0 0.7 2.7 0.34 0.15 1.1 0.54 98 0 98 2.9 441 158 3.1 0	12155
+mandorle;mandorla	almonds;almond	Mandorle	Almonds	30	1.2	15	579 21.1 21.6 4.3 49.9 3.8 12.5 1 0 0 0 25.6 0 0.2 1.14 3.6 0.14 44 0 269 3.7 733 270 3.1 0	12061
+nocciole;pistacchi;pistacchio	hazelnuts;pistachios	Nocciole	Hazelnuts	30	1	15	628 14.9 16.7 4.3 60.8 4.5 9.7 0 1 6.3 0 15 14.2 0.64 0.11 1.8 0.56 113 0 114 4.7 680 163 2.5 0	12120
+arachidi;noccioline	peanuts	Arachidi	Peanuts	30	1	15	587 24.4 21.3 4.9 49.7 7.7 8.4 410 0 0 0 4.9 0 0.15 0.2 14.4 0.47 97 0 58 1.6 634 178 2.8 0	16090
+pinoli	pine nuts	Pinoli	Pine nuts	10	10	6	673 13.7 13.1 3.6 68.4 4.9 3.7 2 1 0.8 0 9.3 53.9 0.36 0.23 4.4 0.09 34 0 16 5.5 597 251 6.5 0	12147
+burro di arachidi	peanut butter	Burro di arachidi	Peanut butter	20	20	20	598 22.2 22.3 10.5 51.4 10.3 5 426 0 0 0 9.1 0.3 0.15 0.19 13.1 0.44 87 0 49 1.7 558 168 2.5 7.3	16098
+olive;oliva	olives;olive	Olive	Olives	30	4	15	115 0.8 6.3 0 10.7 1.4 3.2 735 20 0.9 0 1.6 1.4 0 0 0 0.01 0 0 88 3.3 8 4 0.2 0	09193
+cornetto;cornetti;paste;pasticcini;brioche;croissant;cornetto vuoto	croissant;croissants;brioche	Cornetto	Croissant	60	60	60	406 8.2 45.8 11.3 21 11.7 2.6 467 206 0.2 0 0.8 1.8 0.39 0.24 2.2 0.06 130 0.2 37 2 118 16 0.8 10.1	18239
+bombolone;ciambella;krapfen;ciambellone	doughnut;donut;donuts	Bombolone	Doughnut	70	70	70	421 6.1 47.9 22.8 22.7 9.5 2.1 316 5 1.2 0.1 1.4 11.5 0.31 0.18 2.6 0.04 155 0.1 101 2.4 102 17 0.6 22.8	18255
+biscotti;biscotto;frollini	biscuits;cookies;cookie;biscuit	Biscotti	Biscuits	40	10	20	514 5.4 63.8 21.6 26.2 8.1 1.3 353 0 0 0 2.4 11 0.35 0.31 3.3 0.07 124 0 13 3 88 14 0.5 21.6	18192
+merendina;merendine;tortina	snack cake;cupcake	Merendina	Snack cake	40	40	40	374 3.5 64 37.3 11.5 4.1 1 470 5 0.1 0.1 0.6 9.7 0.18 0.17 1.5 0 54 0.2 24 1.4 71 8 0.6 37.3	18128
+torta;fetta di torta;crostata	cake;pie	Torta	Cake	90	90	60	361 5.3 53 0 14.6 3.9 0.7 343 40 0.2 0 0 0 0.18 0.23 1.5 0.04 51 0.2 146 1.6 91 12 0.5 0	18146
+torta al cioccolato	chocolate cake	Torta al cioccolato	Chocolate cake	90	90	60	371 5.3 53.4 0 15.1 5.4 1.6 315 0 0.2 0 0 0 0.14 0.21 1.1 0.04 39 0.2 60 1.6 140 32 0.7 0	18101
+muffin	muffin	Muffin	Muffin	100	100	60	375 4.5 53 31.5 16.1 2.8 1.1 336 21 0.9 0.1 1.6 39.2 0.17 0.16 1.4 0.04 73 0.2 44 1.3 121 10 0.4 28.3	18274
+pancake;pancakes	pancake;pancakes	Pancake	Pancake	120	40	60	227 6.4 28.3 0 9.7 2.1 0 439 54 0.3 0 0 0 0.2 0.28 1.6 0.05 56 0.2 219 1.8 132 16 0.6 0	18293
+cheesecake	cheesecake	Cheesecake	Cheesecake	110	110	60	321 5.5 25.5 21.8 22.5 9.9 0.4 438 159 0.4 0.5 0.6 4.4 0.03 0.19 0.2 0.05 20 0.2 51 0.6 90 11 0.5 17.4	18147
+savoiardi	ladyfingers	Savoiardi	Ladyfingers	30	8	30	365 10.6 59.7 25.4 9.1 3.1 1 147 3 3.7 0.6 0.6 0.2 0.28 0.43 2.1 0.12 76 0.8 47 3.6 113 12 1.1 25.4	18175
+mascarpone	mascarpone	Mascarpone	Mascarpone	40	40	40	430 6.2 5.5 3.8 44 29 0 314 308 0 0 0.9 2.1 0.02 0.23 0.1 0.06 9 0.2 97 0.1 132 9 0.5 0	01017
+cioccolato fondente;cioccolata fondente	dark chocolate	Cioccolato fondente	Dark chocolate	20	10	20	598 7.8 45.9 24 42.6 24.5 10.9 20 2 0 0 0.6 7.3 0.03 0.08 1.1 0.04 0 0.3 73 11.9 715 228 3.3 24	19904
+cioccolato;cioccolata;cioccolato al latte;cioccolatini;cioccolatino	chocolate;milk chocolate	Cioccolato	Chocolate	20	10	20	535 7.7 59.4 51.5 29.7 18.5 3.4 79 59 0 0 0.5 5.7 0.11 0.3 0.4 0.04 11 0.8 189 2.4 372 63 2.3 43.8	19120
+nutella;crema di nocciole;crema alle nocciole	nutella;hazelnut spread	Nutella	Nutella	20	15	20	541 5.4 62.2 54 29.7 28.4 5.4 41 1 0 0 5 1.9 0.09 0.17 0.4 0.08 14 0.3 108 4.4 407 64 1.1 51.3	19125
+barretta	cereal bar;granola bar	Barretta	Cereal bar	25	25	25	471 10.1 64.4 28.6 19.8 2.4 5.3 294 2 0.9 0 2.1 14.6 0.26 0.12 1.6 0.09 23 0 61 3 336 97 2 28.6	19015
+gelato;gelati;gelato alla crema	ice cream;gelato	Gelato	Ice cream	100	100	60	207 3.5 23.6 21.2 11 6.8 0.7 80 118 0.6 0.2 0.3 0.3 0.04 0.24 0.1 0.05 5 0.4 128 0.1 199 14 0.7 17	19095
+sorbetto;gelato alla frutta	sorbet;sherbet	Sorbetto	Sorbet	100	100	60	144 1.1 30.4 24.3 2 1.2 1.3 46 12 2.3 0 0 0 0.03 0.1 0.1 0.02 4 0.1 54 0.1 96 8 0.5 23.1	19097
+ghiacciolo;ghiaccioli	ice lolly;popsicle	Ghiacciolo	Ice lolly	60	60	60	79 0 19.2 13.7 0.2 0 0 7 0 0.7 0 0 0 0 0 0 0 0 0 0 0.5 15 1 0.1 13.7	19283
+marmellata;confettura	jam;marmalade	Marmellata	Jam	20	20	20	278 0.4 68.9 48.5 0.1 0 1.1 32 0 8.8 0 0.1 0 0.02 0.08 0 0.02 11 0 20 0.5 77 4 0.1 48.5	19297
+miele	honey	Miele	Honey	10	10	10	304 0.3 82.4 82.1 0 0 0.2 4 0 0.5 0 0 0 0 0.04 0.1 0.02 2 0 6 0.4 52 2 0.2 82.1	19296
+zucchero;zucchero bianco	sugar	Zucchero	Sugar	5	5	5	387 0 100 99.8 0 0 0 1 0 0 0 0 0 0 0.02 0 0 0 0 1 0.1 2 0 0 99.8	19335
+caramelle;caramella	candy;candies;sweets	Caramelle	Candy	10	5	10	394 0 98 62.9 0.2 0 0 38 0 0 0 0 0 0 0 0 0 0 0 3 0.3 5 3 0 62.9	19107
+popcorn;pop corn	popcorn	Popcorn	Popcorn	30	30	30	500 9 57.2 0 28.1 4.9 10 884 1 0.3 0 0 0 0.13 0.14 1.6 0.21 17 0 10 2.8 225 108 2.6 0	19807
+caffe;espresso;caffe espresso	coffee;espresso	Caffè	Coffee	30	30	30	9 0.1 1.7 0 0.2 0.1 0 14 0 0.2 0 0 0.1 0 0.18 5.2 0 1 0 2 0.1 115 80 0.1 0	14210
+te;te verde;the;tisana	tea;green tea;herbal tea	Tè	Tea	200	200	200	1 0 0.3 0 0 0 0 3 0 0 0 0 0 0 0.01 0 0 5 0 0 0 37 3 0 0	14355
+te freddo;estathe	iced tea	Tè freddo	Iced tea	330	330	330	45 0 10.8 9.5 0.2 0 0 3 0 0 0 0 0 0 0 0 0 0 0 4 0 14 1 0 9.5	14199
+acqua	water	Acqua	Water	250	250	250	0 0 0 0 0 0 0 4 0 0 0 0 0 0 0 0 0 0 0 3 0 0 1 0 0	14411
+succo;succo d arancia;spremuta;succo di frutta	juice;orange juice	Succo	Juice	200	200	200	45 0.7 10.4 8.4 0.2 0 0.2 1 10 50 0 0 0.1 0.09 0.03 0.4 0.04 30 0 11 0.2 200 11 0.1 8.4	09206
+succo di mela	apple juice	Succo di mela	Apple juice	200	200	200	46 0.1 11.3 9.6 0.1 0 0.2 4 0 0.9 0 0 0 0.02 0.02 0.1 0.02 0 0 8 0.1 101 5 0 9.6	09016
+coca cola;coca;cola;aranciata;bibita;gassosa;chinotto	coke;coca cola;cola;soda;soft drink	Coca cola	Coke	330	330	330	42 0 10.4 9.9 0.3 0 0 3 0 0 0 0 0 0 0 0 0 0 0 1 0 5 0 0.1 9.9	14148
+coca zero;coca cola zero;cola zero;coca light	diet coke;coke zero	Coca zero	Diet coke	330	330	330	2 0.1 0.3 0 0 0 0 8 0 0 0 0 0 0.01 0.02 0 0 0 0 3 0.1 8 1 0 0	14416
+red bull;energy drink	red bull;energy drink	Red bull	Red bull	250	250	250	43 0.5 10.2 10.2 0 0 0 39 0 0 0 0 0 0.04 0.1 9.8 2.17 0 2 6 0.1 3 19 0 10.2	14154
+birra;birre	beer;beers	Birra	Beer	330	330	330	43 0.5 3.5 0 0 0 0 4 0 0 0 0 0 0.01 0.03 0.5 0.05 6 0 4 0 27 6 0 0	14003
+vino;vino rosso;calice di vino	wine;red wine	Vino	Wine	125	125	125	85 0.1 2.6 0.6 0 0 0 4 0 0 0 0 0.4 0.01 0.03 0.2 0.06 1 0 8 0.5 127 12 0.1 0	14096
+vino bianco;prosecco;spumante	white wine;prosecco	Vino bianco	White wine	125	125	125	82 0.1 2.6 1 0 0 0 5 0 0 0 0 0.4 0.01 0.01 0.1 0.05 1 0 9 0.3 71 10 0.1 0	14106
+liquore;amaro;limoncello;grappa;whisky;vodka;gin	liqueur;whisky;vodka;gin	Liquore	Liqueur	40	40	40	336 0.1 46.8 38.3 0.3 0.1 0 8 0 0 0 0 0 0 0.01 0.1 0 0 0 1 0.1 30 3 0 38.3	14414
+proteine in polvere;whey;shake proteico	protein powder;whey;protein shake	Proteine in polvere	Protein powder	30	30	30	352 78.1 6.3 0 1.6 0.8 3.1 156 0 0 0 0 0 0.61 2.02 1.1 0.61 33 2.5 469 1.1 500 195 6.2 0	14066
+tortellini;ravioli	tortellini;ravioli	Tortellini	Tortellini	125	125	125	307 13.5 47 0.9 7.2 3.6 1.9 406 38 0 0 0.2 1.3 0.31 0.31 2.7 0.04 117 0.2 152 1.5 89 21 1 0	22901
+more;mora	blackberries	More	Blackberries	80	4	40	43 1.4 9.6 4.9 0.5 0 5.3 1 11 21 0 1.2 19.8 0.02 0.03 0.6 0.03 25 0 29 0.6 162 20 0.5 0	09042
+ribes	currants;redcurrants	Ribes	Currants	80	1	30	56 1.4 13.8 7.4 0.2 0 4.3 1 2 41 0 0.1 11 0.04 0.05 0.1 0.07 8 0 33 1 275 13 0.2 0	09084
+papaya	papaya	Papaya	Papaya	150	300	60	43 0.5 10.8 7.8 0.3 0.1 1.7 8 47 60.9 0 0.3 2.6 0.02 0.03 0.4 0.04 37 0 20 0.3 182 21 0.1 0	09226
+cocco	coconut	Cocco	Coconut	40	40	15	354 3.3 15.2 6.2 33.5 29.7 9 20 0 3.3 0 0.2 0.2 0.07 0.02 0.5 0.05 26 0 14 2.4 356 32 1.1 0	12104
+castagne;caldarroste	chestnuts	Castagne	Chestnuts	60	9	30	245 3.2 53 10.6 2.2 0.4 5.1 2 1 26 0 0.5 7.8 0.24 0.17 1.3 0.5 70 0 29 0.9 592 33 0.6 0	12167
+albicocche secche;frutta secca	dried apricots;dried fruit	Albicocche secche	Dried apricots	30	7	15	241 3.4 62.6 53.4 0.5 0 7.3 10 180 1 0 4.3 3.1 0.01 0.07 2.6 0.14 10 0 55 2.7 1162 32 0.4 0	09032
+prugne secche	prunes	Prugne secche	Prunes	30	9	15	240 2.2 63.9 38.1 0.4 0.1 7.1 2 39 0.6 0 0.4 59.5 0.05 0.19 1.9 0.2 4 0 43 0.9 732 41 0.4 0	09291
+cavolo;verza;cavolo cappuccio	cabbage	Cavolo	Cabbage	180	180	60	23 1.3 5.5 2.8 0.1 0 1.9 8 4 37.5 0 0.1 108.7 0.06 0.04 0.2 0.11 30 0 48 0.2 196 15 0.2 0	11110
+cavolini di bruxelles;cavoletti	brussels sprouts	Cavolini di bruxelles	Brussels sprouts	150	20	60	36 2.5 7.1 1.7 0.5 0.1 2.6 21 39 62 0 0.4 140.3 0.11 0.08 0.6 0.18 60 0 36 1.2 317 20 0.3 0	11099
+cavolo nero;kale	kale	Cavolo nero	Kale	150	150	60	28 1.9 5.6 1.3 0.4 0.1 2 23 681 41 0 0.8 817 0.05 0.07 0.5 0.14 13 0 72 0.9 228 18 0.2 0	11234
+bietole;coste	chard	Bietole	Chard	180	180	60	20 1.9 4.1 1.1 0.1 0 2.1 179 306 18 0 1.9 327.3 0.03 0.09 0.4 0.09 9 0 58 2.3 549 86 0.3 0	11148
+sedano	celery	Sedano	Celery	60	40	20	16 0.7 3 1.3 0.2 0 1.6 80 22 3.1 0 0.3 29.3 0.02 0.06 0.3 0.07 36 0 40 0.2 260 11 0.1 0	11143
+ravanelli	radishes	Ravanelli	Radishes	50	5	20	16 0.7 3.4 1.9 0.1 0 1.6 39 0 14.8 0 0 1.3 0.01 0.04 0.3 0.07 25 0 25 0.3 233 10 0.3 0	11429
+radicchio	radicchio	Radicchio	Radicchio	60	60	30	23 1.4 4.5 0.6 0.3 0.1 0.9 22 1 8 0 2.3 255.2 0.02 0.03 0.3 0.06 60 0 19 0.6 302 13 0.6 0	11952
+barbabietola;barbabietole;rapa rossa	beetroot;beets	Barbabietola	Beetroot	120	100	50	44 1.7 10 8 0.2 0 2 77 2 3.6 0 0 0.2 0.03 0.04 0.3 0.07 80 0 16 0.8 305 23 0.3 0	11081
+porro;porri	leek;leeks	Porro	Leek	100	90	40	31 0.8 7.6 2.1 0.2 0 1 10 41 4.2 0 0.5 25.4 0.03 0.02 0.2 0.11 24 0 30 1.1 87 14 0.1 0	11247
+aglio	garlic	Aglio	Garlic	3	3	3	149 6.4 33.1 1 0.5 0.1 2.1 17 0 31.2 0 0.1 1.7 0.2 0.11 0.7 1.24 3 0 181 1.7 401 25 1.2 0	11215
+patata dolce;patate dolci;batata	sweet potato;sweet potatoes	Patata dolce	Sweet potato	180	180	100	90 2 20.7 6.5 0.1 0.1 3.3 36 961 19.6 0 0.7 2.3 0.11 0.11 1.5 0.29 6 0 38 0.7 475 27 0.3 0	11508
+pure;pure di patate	mashed potatoes;mash	Purè	Mashed potatoes	200	200	120	113 1.9 16.8 1.4 4.2 2.6 1.5 317 38 6 0.2 0.1 2 0.09 0.04 1.1 0.22 8 0.1 24 0.3 284 18 0.3 0	11934
+edamame	edamame	Edamame	Edamame	100	100	50	121 11.9 8.9 2.2 5.2 0.6 5.2 6 15 6.1 0 0.7 26.7 0.2 0.15 0.9 0.1 311 0 63 2.3 436 64 1.4 0	11212
+fave	broad beans;fava beans	Fave	Broad beans	150	150	60	110 7.6 19.6 1.8 0.4 0.1 5.4 5 1 0.3 0 0 2.9 0.1 0.09 0.7 0.07 104 0 36 1.5 268 43 1 0	16053
+tempeh	tempeh	Tempeh	Tempeh	100	100	60	192 20.3 7.6 0 10.8 2.5 0 9 0 0 0 0 0 0.08 0.36 2.6 0.21 24 0.1 111 2.7 412 81 1.1 0	16114
+seitan	seitan	Seitan	Seitan	30	30	30	370 75.2 13.8 0 1.9 0.3 0.6 29 0 0 0 0 0 0 0 0 0 0 0 142 5.2 100 25 0.8 0	48052
+pasta integrale	wholemeal pasta;whole wheat pasta	Pasta integrale	Wholemeal pasta	220	220	220	149 6 30.1 0.8 1.7 0.2 3.9 4 0 0 0 0.2 0.6 0.16 0.1 3.1 0.09 21 0 13 1.7 96 54 1.3 0	20125
+riso venere	wild rice	Riso venere	Wild rice	200	200	150	101 4 21.3 0.7 0.3 0 1.8 3 0 0 0 0.2 0.5 0.05 0.09 1.3 0.14 26 0 3 0.6 101 32 1.3 0	20089
+grano saraceno	buckwheat	Grano saraceno	Buckwheat	180	180	120	92 3.4 19.9 0.9 0.6 0.1 2.7 4 0 0 0 0.1 1.9 0.04 0.04 0.9 0.08 14 0 7 0.8 88 51 0.6 0	20010
+bulgur	bulgur	Bulgur	Bulgur	180	180	120	83 3.1 18.6 0.1 0.2 0 4.5 5 0 0 0 0 0.5 0.06 0.03 1 0.08 18 0 10 1 68 32 0.6 0	20013
+noodles;ramen	ramen;egg noodles	Noodles	Ramen	220	220	200	138 4.5 25.2 0.4 2.1 0.4 1.2 5 6 0 0.1 0.2 0 0.03 0.02 0.4 0.05 7 0.1 12 0.6 38 21 0.7 0	20410
+farina	flour	Farina	Flour	30	30	15	364 10.3 76.3 0.3 1 0.2 2.7 2 0 0 0 0.1 0.3 0.12 0.04 1.3 0.04 26 0 15 1.2 107 22 0.7 0	20481
+bagel	bagel	Bagel	Bagel	100	100	100	275 10.5 53.4 0 1.6 0.2 2.3 534 0 0 0 0 0 0.16 0.05 1.8 0.05 22 0 18 1.4 101 29 0.9 0	18408
+pane di segale	rye bread	Pane di segale	Rye bread	80	80	80	259 8.5 48.3 3.9 3.3 0.6 5.8 603 0 0.4 0 0.3 1.2 0.43 0.34 3.8 0.07 151 0 73 2.8 166 40 1.1 1.9	18060
+pretzel	pretzel	Pretzel	Pretzel	100	100	60	338 8.2 69.4 0.3 3.1 0.7 1.7 545 0 0 0 0.5 2.7 0.41 0.29 4.3 0.02 24 0 23 3.9 88 21 0.9 0	43109
+gallette;gallette di riso;galletta	rice cakes;rice cake	Gallette	Rice cakes	20	9	20	387 8.2 81.5 0.9 2.8 0.6 4.2 26 0 0 0 1.2 1.9 0.06 0.17 7.8 0.15 21 0 11 1.5 290 131 3 0	19816
+nachos;tortilla chips	nachos;tortilla chips	Nachos	Nachos	30	30	20	472 7.1 67.8 0.8 20.7 2.8 5.4 328 0 0 0 3.5 20.9 0.14 0.07 0.8 0.18 12 0.4 106 1.5 182 84 1.4 0	19056
+agnello;abbacchio	lamb	Agnello	Lamb	150	150	80	191 28.3 0 0 7.7 2.8 0 68 0 0 0.1 0.2 3.6 0.11 0.29 6.3 0.17 23 2.6 8 2.1 338 26 4.9 0	17014
+coniglio	rabbit	Coniglio	Rabbit	150	150	80	197 29.1 0 0 8.1 2.4 0 47 0 0 0 0 0 0.09 0.21 8.4 0.47 11 8.3 19 2.3 383 21 2.3 0	17178
+anatra	duck	Anatra	Duck	150	150	80	201 23.5 0 0 11.2 4 0 65 23 0 0.1 0.7 3.8 0.26 0.47 5.1 0.25 10 0.4 12 2.7 252 20 2.6 0	05142
+fegato	liver	Fegato	Liver	100	100	60	175 26.5 5.2 0 4.7 2.5 0 77 7744 0.7 1.2 0.5 3.9 0.18 3.42 17.5 1.03 260 83.1 6 6.2 351 22 5.2 0	13327
+ossobuco;brasato;spezzatino;stufato	beef stew;stew	Ossobuco	Beef stew	150	180	80	201 33.7 0 0 6.4 2.3 0 64 0 0 0 0 0 0.14 0.21 5.9 0.37 10 3.8 32 3.9 447 30 10.5 0	13228
+costine;costolette;puntine	ribs;spare ribs	Costine	Ribs	180	40	80	397 29.1 0 0 30.3 11.1 0 93 3 0 2.6 0.3 0 0.41 0.38 5.5 0.35 4 1.1 47 1.9 320 24 4.6 0	10089
+porchetta;arista	roast pork	Porchetta	Roast pork	120	120	60	292 23.3 0 0 21.4 7.9 0 68 2 0.5 1.5 0.2 0 0.58 0.33 4 0.29 5 0.8 24 1.3 329 18 3.7 0	10071
+lardo;strutto	lard	Lardo	Lard	10	10	10	902 0 0 0 100 39.2 0 0 0 0 2.5 0.6 0 0 0 0 0 0 0 0 0 0 0 0.1 0	04002
+cotechino;zampone	cotechino	Cotechino	Cotechino	100	100	50	344 19.1 4.3 1.9 27.3 10.2 0.1 743 10 0.1 1 0.3 3.4 0.62 0.23 4.2 0.33 5 1.3 21 1.4 304 18 2.4 0	07089
+trota	trout	Trota	Trout	150	150	80	168 23.8 0 0 7.4 1.7 0 61 100 2.9 19 2.8 0.1 0.14 0.11 6.6 0.39 12 4.1 30 0.4 450 30 0.5 0	15241
+tonno fresco	fresh tuna;tuna steak	Tonno fresco	Fresh tuna	150	150	80	184 29.9 0 0 6.3 1.6 0 50 757 0 0 0 0 0.28 0.31 10.5 0.53 2 10.9 10 1.3 323 64 0.8 0	15118
+tonno al naturale	tuna in water	Tonno al naturale	Tuna in water	80	80	60	86 19.4 0 0 1 0.2 0 247 17 0 1.2 0.3 0.2 0.03 0.08 10.1 0.32 4 2.5 17 1.6 179 23 0.7 0	15121
+pesce spada	swordfish	Pesce spada	Swordfish	150	150	80	172 23.4 0 0 7.9 1.9 0 97 43 0 16.6 2.4 0.1 0.09 0.06 9.3 0.61 2 1.6 6 0.5 499 35 0.8 0	15111
+sogliola;platessa	sole;plaice	Sogliola	Sole	150	150	80	86 15.2 0 0 2.4 0.5 0 363 12 0 3.5 0.8 0.1 0.03 0.03 1.3 0.12 6 1.3 25 0.2 197 22 0.4 0	15029
+baccala	salt cod	Baccalà	Salt cod	60	60	40	290 62.8 0 0 2.4 0.5 0 7027 42 3.5 4 2.8 0.4 0.27 0.24 7.5 0.86 25 10 160 2.5 1458 133 1.6 0	15018
+polpo;polipo;insalata di polpo	octopus	Polpo	Octopus	150	150	60	164 29.8 4.4 0 2.1 0.5 0 460 90 8 0 1.2 0.1 0.06 0.08 3.8 0.65 24 36 106 9.5 630 60 3.4 0	15230
+granchio;surimi	crab;surimi	Granchio	Crab	80	15	50	99 15.2 6.8 0 0.9 0.2 0 143 20 0 0 0.6 0.1 0.02 0.02 0.2 0.03 2 1.6 9 0.3 112 43 0.3 0	15109
+aragosta;astice	lobster	Aragosta	Lobster	120	120	60	89 19 0 0 0.9 0.2 0 486 1 0 0 1 0 0.02 0.02 1.8 0.12 11 1.4 96 0.3 230 43 4 0	15148
+bastoncini di pesce	fish fingers;fish sticks	Bastoncini di pesce	Fish fingers	112	28	60	277 11 21.7 1.6 16.2 3.7 1.5 402 4 0 0 6.9 4.7 0.12 0.12 1.5 0.08 24 1 16 0.8 185 25 0.4 0	15027
+fritto misto;frittura di pesce	fried fish;fish and chips	Fritto misto	Fried fish	200	200	100	229 18.1 8 0 13.3 3.3 0.7 280 8 0 0 0 0 0.07 0.13 2.3 0.19 39 1.9 44 1.4 340 27 0.9 0	15011
+albume;albumi	egg white;egg whites	Albume	Egg white	66	33	33	52 10.9 0.7 0.7 0.2 0 0 166 0 0 0 0 0 0 0.44 0.1 0.01 4 0.1 7 0.1 163 11 0 0	01124
+tuorlo;tuorli	egg yolk;yolk	Tuorlo	Egg yolk	17	17	17	322 15.9 3.6 0.6 26.5 9.6 0 48 381 0 5.4 2.6 0.7 0.18 0.53 0 0.35 146 1.9 129 2.7 109 5 2.3 0	01125
+latte di riso	rice milk	Latte di riso	Rice milk	200	200	100	47 0.3 9.2 5.3 1 0 0.3 39 63 0 1 0.5 0.2 0.03 0.14 0.4 0.04 2 0.6 118 0.2 27 11 0.1 3.2	14639
+kefir	kefir	Kefir	Kefir	200	200	125	41 3.8 4.5 4.6 0.9 0.7 0 40 171 0.2 1 0 0.1 0.03 0.14 0.1 0.06 13 0.3 130 0 164 12 0.5 0	01289
+panna;panna da cucina	cream	Panna	Cream	25	25	25	191 3 2.8 3.7 19.1 10.2 0 72 181 0.8 1.1 0.1 1.7 0.02 0.19 0.1 0.04 2 0.1 91 0.1 136 9 0.3 0	01050
+panna montata	whipped cream	Panna montata	Whipped cream	20	20	20	257 3.2 12.5 8 22.2 13.8 0 8 188 0 0.4 0.6 1.9 0.04 0.07 0.1 0.04 3 0.3 101 0.1 147 11 0.4 6.4	01054
+fiocchi di latte;cottage cheese	cottage cheese	Fiocchi di latte	Cottage cheese	100	100	60	98 11.1 3.4 2.7 4.3 1.7 0 364 37 0 0.1 0.1 0 0.03 0.16 0.1 0.05 12 0.4 83 0.1 104 8 0.4 0	01012
+emmental;groviera;gruyere	emmental;swiss cheese;gruyere	Emmental	Emmental	50	25	40	393 27 1.4 0 31 18.2 0 187 288 0 0 0.6 1.4 0.01 0.3 0.1 0.07 10 3.1 890 0.1 72 33 4.4 0	01040
+brie;camembert	brie;camembert	Brie	Brie	50	50	40	334 20.8 0.5 0.5 27.7 17.4 0 629 174 0 0.5 0.2 2.3 0.07 0.52 0.4 0.23 65 1.6 184 0.5 152 20 2.4 0	01006
+caprino;formaggio di capra	goat cheese	Caprino	Goat cheese	50	50	40	264 18.5 0 0 21.1 14.6 0 459 288 0 0.4 0.2 1.8 0.07 0.38 0.4 0.25 12 0.2 140 1.9 26 16 0.9 0	01159
+margarina	margarine	Margarina	Margarine	10	10	10	717 0.2 0.7 0 80.7 15.2 0 751 819 0.2 0 9 93 0.01 0.04 0 0.01 1 0.1 3 0.1 18 3 0 0	04610
+olio di semi;olio di girasole	sunflower oil;vegetable oil	Olio di semi	Sunflower oil	10	10	10	884 0 0 0 100 10.3 0 0 0 0 0 41.1 5.4 0 0 0 0 0 0 0 0 0 0 0 0	04506
+senape	mustard	Senape	Mustard	10	10	10	60 3.7 5.8 0.9 3.3 0.2 4 1104 5 0.3 0 0.4 1.4 0.18 0.07 0.6 0.07 7 0 63 1.6 152 48 0.6 0	02046
+salsa di soia	soy sauce	Salsa di soia	Soy sauce	10	10	10	53 8.1 4.9 0.4 0.6 0.1 0.8 5493 0 0 0 0 0 0.03 0.17 2.2 0.15 14 0 33 1.4 435 74 0.9 0	16123
+aceto;aceto balsamico	vinegar;balsamic vinegar	Aceto	Vinegar	10	10	10	88 0.5 17 14.9 0 0 0 23 0 0 0 0 0 0 0 0 0 0 0 27 0.7 112 12 0.1 0	02069
+semi di chia;chia	chia seeds;chia	Semi di chia	Chia seeds	15	15	10	486 16.5 42.1 0 30.7 3.3 34.4 16 0 1.6 0 0.5 0 0.62 0.17 8.8 0 0 0 631 7.7 407 335 4.6 0	12006
+semi di lino	flax seeds;linseed	Semi di lino	Flax seeds	10	10	10	534 18.3 28.9 1.6 42.2 3.7 27.3 30 0 0.6 0 0.3 4.3 1.64 0.16 3.1 0.47 87 0 255 5.7 813 392 4.3 0	12220
+semi di zucca	pumpkin seeds	Semi di zucca	Pumpkin seeds	20	20	10	559 30.2 10.7 1.4 49 8.7 6 7 1 1.9 0 2.2 7.3 0.27 0.15 5 0.14 58 0 46 8.8 809 592 7.8 0	12014
+semi di girasole	sunflower seeds	Semi di girasole	Sunflower seeds	20	20	10	584 20.8 20 2.6 51.5 4.5 8.6 9 3 1.4 0 35.2 0 1.48 0.35 8.3 1.34 227 0 78 5.3 645 325 5 0	12036
+sesamo;tahina	sesame;tahini	Sesamo	Sesame	10	10	8	573 17.7 23.4 0.3 49.7 7 11.8 11 0 0 0 0.3 0 0.79 0.25 4.5 0.79 97 0 975 14.6 468 351 7.8 0	12023
+anacardi	cashews	Anacardi	Cashews	30	1.5	15	553 18.2 30.2 5.9 43.9 7.8 3.3 12 0 0.5 0 0.9 34.1 0.42 0.06 1.1 0.42 25 0 37 6.7 660 292 5.8 0	12087
+noci pecan	pecans	Noci pecan	Pecans	30	1.5	15	691 9.2 13.9 4 72 6.2 9.6 0 3 1.1 0 1.4 3.5 0.66 0.13 1.2 0.21 22 0 70 2.5 410 121 4.5 0	12142
+noci macadamia	macadamia	Noci macadamia	Macadamia	30	2.5	15	718 7.9 13.8 4.6 75.8 12.1 8.6 5 0 1.2 0 0.5 0 1.2 0.16 2.5 0.28 11 0 85 3.7 368 130 1.3 0	12131
+waffle;waffles	waffle;waffles	Waffle	Waffle	75	75	75	291 7.9 32.9 0 14.1 2.9 0 511 65 0.4 0 0 0 0.26 0.35 2.1 0.06 68 0.3 255 2.3 159 19 0.7 0	18367
+budino;creme caramel;panna cotta	pudding;panna cotta	Budino	Pudding	120	120	100	130 1.4 22.6 17 3.8 1 0 142 2 0.2 0 0.3 0.6 0.02 0.07 0.1 0.02 2 0.1 49 0.1 65 4 0.2 13.6	19201
+strudel	strudel;apple strudel	Strudel	Strudel	100	100	80	274 3.3 41.1 25.8 11.2 2 2.2 135 6 1.7 0 1.4 2.9 0.04 0.03 0.3 0.05 44 0.2 15 0.4 149 9 0.2 20.6	18354
+brownie	brownie;brownies	Brownie	Brownie	50	50	50	405 4.8 63.9 36.6 16.3 4.2 2.1 286 20 0 0 0.1 6.5 0.26 0.21 1.7 0.04 72 0.1 29 2.3 149 31 0.7 36.6	18151
+wafer;wafers	wafers	Wafer	Wafers	30	6	20	441 5 73.6 37.5 15.2 3.8 1.9 388 8 0 0 0.2 6 0.28 0.32 3.1 0.07 96 0.1 48 2.4 97 14 0.4 37.5	18212
+torrone;croccante	nougat;brittle	Torrone	Nougat	30	30	20	486 7.6 71.2 51.3 19 4.1 2.5 445 39 0 0 2.6 0.4 0.13 0.04 2.6 0.08 46 0 27 1.2 168 42 0.9 51.3	19148
+liquirizia	liquorice	Liquirizia	Liquorice	10	3	10	348 2.6 79.2 39.6 2.3 0 0 287 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0 0 0 39.6	19112
+marshmallow	marshmallows	Marshmallow	Marshmallows	20	7	20	318 1.8 81.3 57.6 0.2 0.1 0.1 80 0 0 0 0 0 0 0 0.1 0 1 0 3 0.2 5 2 0 57.6	19116
+sciroppo d acero	maple syrup	Sciroppo d'acero	Maple syrup	20	20	15	260 0 67 60.5 0.1 0 0 12 0 0 0 0 0 0.07 1.27 0.1 0 0 0 102 0.1 212 21 1.5 60.5	19353
+zucchero di canna	brown sugar	Zucchero di canna	Brown sugar	5	5	5	380 0.1 98.1 97 0 0 0 28 0 0 0 0 0 0 0 0.1 0.04 1 0 83 0.7 133 9 0 97	19334
+stevia;dolcificante	sweetener;stevia	Stevia	Sweetener	1	1	1	365 2.2 89.1 80.7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0	19337
+cioccolata calda	hot chocolate;hot cocoa	Cioccolata calda	Hot chocolate	200	200	200	77 3.5 10.7 9.7 2.3 1.4 1 44 51 0.2 1.1 0 0.2 0.04 0.18 0.1 0.04 5 0.5 114 0.4 197 23 0.6 5.8	01105
+cacao	cocoa	Cacao	Cocoa	5	5	5	228 19.6 57.9 1.8 13.7 8.1 37 21 0 0 0 0.1 2.5 0.08 0.24 2.2 0.12 32 0 128 13.9 1524 499 6.8 0	19165
+caffe americano;caffe d orzo;caffe decaffeinato;decaffeinato	americano;black coffee;decaf	Caffè americano	Americano	150	150	150	1 0.1 0 0 0 0 0 2 0 0 0 0 0.1 0.01 0.08 0.2 0 2 0 2 0 49 3 0 0	14209
+succo di pomodoro	tomato juice	Succo di pomodoro	Tomato juice	200	200	200	17 0.8 3.5 2.6 0.3 0 0.4 10 23 70.1 0 0.3 2.3 0.1 0.08 0.7 0.07 20 0 10 0.4 217 11 0.1 0	11886
+limonata	lemonade	Limonata	Lemonade	250	250	250	27 0 6.9 6.9 0.1 0 0 13 0 2.9 0 0 0 0 0 0 0 0 0 4 0 3 13 0 6.9	14297
+acqua tonica	tonic water	Acqua tonica	Tonic water	200	200	200	34 0 8.8 8.8 0 0 0 12 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0.1 8.8	14155
+integratore salino;gatorade	gatorade;sports drink	Integratore salino	Gatorade	500	500	500	26 0 6.5 6 0 0 0 45 0 0 0 0 0 0 0 0 0 0 0 3 0 0 1 0 6	14411
+distillato;rum;tequila;cognac;brandy	rum;tequila;brandy;spirits	Distillato	Rum	40	40	40	231 0 0 0 0 0 0 1 0 0 0 0 0 0.01 0 0 0 0 0 0 0 2 0 0 0	14037
+big mac	big mac	Big mac	Big mac	215	215	215	257 11.8 20.1 4 15 3.8 1.6 460 0 0.4 0 0 0 0.18 0.21 3.4 0 0 0.9 116 2 181 20 1.9 2.4	21237
+mcchicken;panino con pollo	chicken burger;chicken sandwich	Mcchicken	Chicken burger	180	180	180	250 16.3 20.9 3.6 11.2 2.1 1.4 753 3 0.8 0.1 2.4 8.5 0.23 0.3 7.7 0.38 56 0.1 58 1.8 245 24 0.6 1.8	21102
+burrito	burrito	Burrito	Burrito	230	230	230	191 11.5 19.5 2.2 7.5 2.9 3 570 17 1.9 0.1 0.5 2.4 0.17 0.12 2.2 0.2 90 0.7 90 1.9 269 25 2 0	21063
+taco;tacos	taco;tacos	Taco	Taco	100	70	100	226 8.9 19.9 0.9 12.7 4.4 3.9 397 20 0.4 0.1 0.6 15.3 0.05 0.06 1.6 0.09 21 0.9 89 1.2 209 32 1.8 0	21082
+ali di pollo;alette di pollo	chicken wings;wings	Ali di pollo	Chicken wings	150	34	80	254 23.8 0 0 16.9 5 0 98 12 0 0.2 0.7 0.3 0.07 0.15 6.3 0.56 9 0.3 18 0.8 212 19 1.6 0	05103
+pizza al salame;pizza diavola;diavola	pepperoni pizza	Pizza al salame	Pepperoni pizza	320	320	150	274 14.4 24.7 3.4 13.1 4.8 2 590 69 1.9 0 1 7.1 0.31 0.33 3.2 0.15 107 0.6 168 2.4 239 27 1.5 0.7	22903
+falafel	falafel	Falafel	Falafel	100	17	60	333 13.3 31.8 0 17.8 2.4 0 294 1 1.6 0 0 0 0.15 0.17 1 0.13 104 0 54 3.4 585 82 1.5 0	16138
+brodo;pastina in brodo;tortellini in brodo	broth;stock	Brodo	Broth	250	250	150	16 2 0.4 0.3 0.6 0.2 0 306 0 0 0 0 0 0 0.03 1.4 0.01 2 0.1 4 0.2 86 1 0.1 0	06413
+gulash;chili con carne	chili con carne;goulash	Gulash	Chili con carne	250	250	200	107 5.8 13.1 1.9 3.5 1.3 3.3 449 23 0.2 0 0.5 4.6 0.02 0.03 0.8 0.1 21 0.3 33 1.3 264 28 0.9 0	22904
+barretta proteica	protein bar	Barretta proteica	Protein bar	50	50	50	426 10.5 64.4 0 15.8 3.6 4.3 409 2 0 0 0 0 0.23 0.15 3.1 0.1 32 0.2 91 2.1 291 86 1.9 0	19021
+kebab;panino kebab;doner	kebab;doner	Kebab	Kebab	305	305	305	198 14.2 16.6 2 8.1 1.9 1 245 43 3.1 0 0.5 24.9 0.25 0.19 4.3 0.25 60 0.6 28 2 226 22 2.4 0	*
+sushi;nigiri;maki	sushi;nigiri;maki	Sushi	Sushi	240	30	240	155 9.2 18.8 0 4.3 0.9 0.3 21 23 1.2 4.4 0.4 0 0.13 0.05 2.9 0.28 13 0.9 12 0.2 151 18 0.5 0	*
+pesto	pesto	Pesto	Pesto	50	50	40	525 8.2 5.4 0.6 53.8 9.2 1.1 381 199 2.8 0.1 7.5 169.1 0.08 0.16 0.7 0.1 46 0.3 211 2 239 61 1.8 0	*
+tiramisu	tiramisu	Tiramisù	Tiramisu	140	140	140	285 6.7 27.7 18.3 16.8 9.7 0.3 151 115 1 0.5 0.6 0.7 0.09 0.3 1.5 0.07 30 0.4 49 1.2 109 22 0.6 17	*
+cappuccino;cappuccini	cappuccino	Cappuccino	Cappuccino	155	155	155	51 2.6 4.2 4.1 2.7 1.5 0 37 37 0 0.1 0.1 0.3 0.04 0.17 1.1 0.03 4 0.4 92 0 129 24 0.3 0	*
+caffelatte;latte macchiato;caffe latte	caffe latte;latte	Caffelatte	Caffe latte	200	200	200	53 2.7 4.3 4.3 2.8 1.6 0 39 39 0 0.1 0.1 0.3 0.04 0.17 0.9 0.03 4 0.4 96 0 129 21 0.3 0	*
+spritz;aperol spritz	spritz	Spritz	Spritz	180	180	180	153 0.1 16.9 13.2 0.1 0 0 6 0 0 0 0 0.2 0 0.01 0.1 0.03 1 0 5 0.2 46 6 0.1 12.8	*
+lasagne;lasagna	lasagna;lasagne	Lasagne	Lasagna	345	345	345	163 8.5 14 1.8 8 3.4 1 194 38 1.4 0 0.6 1.9 0.03 0.09 1.3 0.11 7 0.6 59 0.9 162 16 1.5 0	*
+carbonara;pasta alla carbonara;spaghetti alla carbonara	carbonara	Carbonara	Carbonara	310	310	310	206 10.7 23.1 0.6 7.5 2.7 1.3 312 39 0 0.4 0.3 0.2 0.05 0.13 1.2 0.08 12 0.3 68 0.7 105 19 1.1 0	*
+pasta al pomodoro;spaghetti al pomodoro;pasta al sugo	pasta with tomato sauce	Pasta al pomodoro	Pasta with tomato sauce	325	325	325	147 4.7 22.6 1.4 4.2 0.8 1.6 160 10 1.9 0 0.9 2.7 0.02 0.04 0.5 0.06 7 0 22 0.6 115 17 0.5 0	*
+pasta al ragu;pasta alla bolognese;tagliatelle al ragu	pasta bolognese;spaghetti bolognese	Pasta al ragù	Pasta bolognese	363	363	363	167 8.4 19.9 1 5.8 1.6 1.4 129 8 1.3 0 0.7 2.1 0.02 0.06 1.3 0.11 8 0.5 22 0.9 139 18 1.5 0	*
+amatriciana;pasta all amatriciana	amatriciana	Amatriciana	Amatriciana	350	350	350	163 7.7 21.5 1.3 4.9 1.8 1.5 356 18 1.8 0 0.5 0.8 0.04 0.06 1.3 0.08 7 0.1 45 0.7 150 19 0.8 0	*
+cacio e pepe	cacio e pepe	Cacio e pepe	Cacio e pepe	260	260	260	198 9.3 28.3 0.5 5.1 2.5 1.5 278 40 0 0.1 0.1 0.3 0.02 0.07 0.4 0.05 7 0.2 137 0.5 65 20 1.1 0	*
+gnocchi	gnocchi	Gnocchi	Gnocchi	235	235	235	122 3.6 26.2 1.6 0.5 0.1 1.9 119 0 10.5 0 0 1.9 0.22 0.1 2.1 0.26 41 0 14 1 329 24 0.4 0	*
+risotto	risotto	Risotto	Risotto	274	274	274	177 3.6 24.8 0.3 6.8 3.2 0.4 108 41 0.4 0 0.4 1.5 0.02 0.03 0.3 0.09 4 0.1 48 0.2 46 12 0.6 0	*
+parmigiana;parmigiana di melanzane;melanzane alla parmigiana	aubergine parmigiana;eggplant parmesan	Parmigiana	Aubergine parmigiana	372	372	372	133 5.2 6.6 2.7 10.1 3.4 1.7 262 43 2.2 0.1 1.3 5.8 0.05 0.08 0.6 0.08 11 0.4 115 0.5 148 13 0.7 0	*
+caprese;insalata caprese	caprese;caprese salad	Caprese	Caprese	285	285	285	172 10.2 3 1.8 13.4 6.3 0.6 278 101 7.2 0.2 0.9 7.3 0.03 0.13 0.4 0.06 11 1 227 0.4 158 15 1.4 0	*
+insalata mista;insalatona	mixed salad	Insalata mista	Mixed salad	190	190	100	67 1 4.6 2.4 5.4 0.8 1.5 26 310 9.9 0 1.2 49.2 0.05 0.05 0.6 0.09 22 0 23 0.5 228 11 0.2 0	*
+insalata di riso	rice salad	Insalata di riso	Rice salad	283	283	283	153 6.4 21 0.9 4.6 0.7 0.9 110 7 1.8 0.9 0.6 9.8 0.04 0.04 2.3 0.1 11 0.3 14 0.6 87 17 0.6 0	*
+cotoletta;cotolette;milanese;scaloppina	schnitzel;breaded cutlet	Cotoletta	Schnitzel	167	167	100	246 22.6 7.9 0.8 13.2 3.1 0.3 145 18 0 0.3 1.4 5.4 0.16 0.21 5.8 0.39 37 1.2 25 2.1 276 22 4 0	*
+vitello tonnato	vitello tonnato	Vitello tonnato	Vitello tonnato	170	170	170	276 24.4 0.1 0.1 19 4 0 225 7 0 1.3 1 37.4 0.05 0.11 7.2 0.38 8 1.5 15 1.6 279 22 3.8 0	*
+bagna cauda	bagna cauda	Bagna cauda	Bagna cauda	245	245	245	192 3.5 4.3 3.2 18.1 2.7 1.3 39 105 78.2 0.5 3.5 13.1 0.05 0.1 1.1 0.2 30 1 57 0.7 186 13 0.3 0	*
+toast;toast prosciutto e formaggio	ham and cheese toast;toastie	Toast	Ham and cheese toast	115	115	115	257 15.6 23.2 2.6 11 5.7 1.6 789 62 1.2 0.3 0.2 0.7 0.43 0.24 3 0.16 79 0.5 267 2 178 24 1.6 2.5	*
+tramezzino;tramezzini	tramezzino	Tramezzino	Tramezzino	100	100	100	304 14.8 24.8 2.9 15.8 2.6 1.4 486 10 0 2.4 0.9 40 0.28 0.17 6.7 0.08 88 0.8 78 2.3 138 23 0.7 2.8	*
+arancino;arancini;suppli	arancini	Arancino	Arancini	169	169	169	223 7.6 22.2 0.5 11.3 2.9 0.4 108 16 0 0 1.1 4.7 0.07 0.08 1.2 0.12 16 0.5 57 0.8 76 14 1.4 0	*
+patate al forno;patate arrosto	roast potatoes;baked potato	Patate al forno	Roast potatoes	197	197	120	136 1.8 18.9 0.9 6.2 0.9 1.7 4 0 12.2 0 0.9 5.7 0.1 0.02 1.4 0.28 9 0 5 0.3 356 21 0.3 0	*
+taralli;tarallo	taralli	Taralli	Taralli	32	8	20	387 8.7 42.2 3.8 20.7 3 1.8 490 0 0 0 2.9 11.9 0.58 0.35 3.9 0.09 138 0 42 3.3 95 26 0.8 0	*
+latte di avena;bevanda di avena	oat milk	Latte di avena	Oat milk	200	200	100	38 1.3 6.8 0.1 0.7 0.1 1 4 0 0 0 0 0.2 0.05 0.02 0.1 0.01 3 0 8 0.4 36 15 0.4 0	*
+burrata;stracciatella	burrata	Burrata	Burrata	125	125	80	256 14.5 2.4 2.1 21.1 12 0 405 180 0.3 0.7 0.2 2.1 0.03 0.25 0.1 0.04 5 1.4 339 0.3 100 16 1.9 0	*
+panettone;pandoro;colomba	panettone;pandoro	Panettone	Panettone	90	90	90	405 6.9 48.8 18.6 20.9 11.9 2.6 401 198 0.5 0 0.8 2.4 0.32 0.21 1.8 0.07 102 0.1 38 1.9 218 18 0.6 7.9	*
+crepe;crepes;crespella	crepe;crepes	Crepe	Crepe	70	70	70	200 7.2 18.7 2.5 10.4 5.4 0.6 100 111 0 0.7 0.5 0.8 0.06 0.23 0.3 0.06 21 0.5 68 0.6 117 12 0.6 0	*
+cannolo;cannoli	cannoli	Cannolo	Cannoli	87	87	87	317 8.2 35.2 16.3 16.1 5.6 0.6 44 62 0 0.1 1.4 6.2 0.03 0.11 0.3 0.03 12 0.2 111 0.5 79 11 0.8 16.1	*
+frullato;smoothie	smoothie	Frullato	Smoothie	250	250	250	62 2 10.5 7 1.7 0.9 1.2 21 23 16.5 0 0.1 0.8 0.04 0.11 0.3 0.13 14 0.2 59 0.2 200 15 0.3 0	*
+gin tonic	gin and tonic	Gin tonic	Gin and tonic	190	190	190	75 0 6.9 6.9 0 0 0 10 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0.1 6.9	*
+mojito;cocktail	mojito;cocktail	Mojito	Mojito	173	173	173	81 0.1 5.7 4.9 0 0 0.3 3 0 6.1 0 0 0 0.01 0 0 0.01 1 0 5 0.1 17 2 0 4.6	*
+calzone	calzone	Calzone	Calzone	340	340	200	243 12.4 23.6 3 10.9 5.6 2.5 516 68 0.6 0.1 0.6 3.4 0.16 0.14 1.4 0.15 99 0.6 202 1.9 203 23 1.4 0.6	*
+farinata;panissa	farinata	Farinata	Farinata	102	102	102	249 7.8 24.2 4.2 14 1.9 6.7 6 1 1.1 0 2 10.6 0.1 0.06 0.5 0.12 152 0 43 2.6 257 42 1.3 0	*
+zuppa di legumi;pasta e fagioli;zuppa;vellutata	bean soup;soup	Zuppa di legumi	Bean soup	318	318	200	99 4.2 14.3 0.5 2.9 0.4 2.7 6 53 0.8 0 0.4 5.3 0.06 0.03 0.3 0.06 47 0 17 0.9 169 19 0.5 0	*
+pasta al tonno	pasta with tuna	Pasta al tonno	Pasta with tuna	338	338	338	157 8.3 21 1 4.2 0.7 1.4 146 7 1.2 1 0.8 8.4 0.02 0.04 2.3 0.07 7 0.3 9 0.7 112 19 0.5 0	*
+pasta aglio e olio;aglio olio e peperoncino	aglio e olio	Pasta aglio e olio	Aglio e olio	242	242	242	212 5.4 28.6 0.5 8.3 1.2 1.7 1 0 0.5 0 1.1 4.5 0.02 0.02 0.4 0.06 6 0 9 0.5 47 17 0.5 0	*
+pasta alle vongole;spaghetti alle vongole;pasta ai frutti di mare;spaghetti allo scoglio	spaghetti with clams;seafood pasta	Pasta alle vongole	Spaghetti with clams	324	324	324	179 8.4 22.7 0.6 5.8 0.9 1.3 70 21 3.8 0 0.7 3.3 0.07 0.09 0.9 0.06 20 4.4 12 1.6 101 20 0.9 0	*
+pasta alla norma;pasta con le melanzane	pasta alla norma	Pasta alla norma	Pasta alla norma	399	399	399	136 4 19.8 1.6 4.6 0.9 1.8 87 9 1.5 0 0.9 3.2 0.03 0.03 0.5 0.06 9 0 15 0.5 105 15 0.4 0	*
+pasta e ceci	pasta and chickpeas	Pasta e ceci	Pasta and chickpeas	318	318	318	138 5.2 21.2 1.7 3.7 0.5 3.1 4 0 0.4 0 0.5 2.8 0.04 0.03 0.3 0.06 57 0 19 1.1 110 23 0.7 0	*
+paella	paella	Paella	Paella	312	312	312	159 9 19.3 0.4 4.7 0.8 0.6 132 15 0.9 0 0.9 4.1 0.04 0.04 2.5 0.18 10 0.3 22 0.4 94 19 0.7 0	*
+saltimbocca	saltimbocca	Saltimbocca	Saltimbocca	140	140	140	232 27.1 0 0 13.1 6.4 0 451 49 0 0.2 0.5 1.6 0.19 0.14 6.9 0.51 8 1.4 16 1.7 345 22 4.7 0	*
+peperonata;caponata;ratatouille	ratatouille;caponata	Peperonata	Ratatouille	254	254	120	77 0.9 6.1 3.4 5.7 0.8 1.8 3 72 54.4 0 1.6 7.8 0.05 0.04 0.7 0.16 26 0 8 0.3 180 11 0.2 0	*
+verdure grigliate;verdure;contorno di verdure	grilled vegetables;vegetables	Verdure grigliate	Grilled vegetables	208	208	100	59 1 5.3 2.8 4.1 0.6 1.7 3 67 42.2 0 1.2 6.2 0.05 0.04 0.7 0.14 28 0 11 0.4 198 14 0.2 0	*
+poke;poke bowl;pokeburger	poke;poke bowl	Poke	Poke	340	340	340	141 8 15.2 0.7 5.3 0.9 1.7 184 92 3.1 3.1 0.6 6 0.12 0.08 2.5 0.25 48 0.7 19 0.5 242 25 0.6 0	*
+bruschetta;bruschette	bruschetta	Bruschetta	Bruschetta	86	86	86	197 5.4 25.9 3.4 8.2 1.2 1.6 282 20 6.4 0 1.4 8.2 0.35 0.21 2.5 0.09 86 0 29 2 165 20 0.6 0	*
+erbazzone;torta salata;quiche	quiche;savoury pie	Erbazzone	Quiche	148	148	148	255 9.1 19.8 0.5 15.6 9.2 1.4 242 317 3.3 0.4 1.2 168 0.07 0.22 0.5 0.12 65 0.4 163 1.8 226 40 1 0	*
+curry;pollo al curry	chicken curry;curry	Curry	Chicken curry	238	238	200	152 17.6 2.2 1.4 7.8 2.3 0.4 51 33 3.3 0.2 0.7 3.8 0.05 0.09 7.6 0.36 7 0.2 24 0.7 215 20 0.6 0	*
+lattuga romana;caesar salad;insalata caesar	caesar salad	Lattuga romana	Caesar salad	217	217	217	155 13.3 6.9 0.8 8.2 2 0.8 236 188 4.2 0.1 0.5 69.7 0.12 0.13 5 0.25 35 0.2 74 1.1 194 20 0.7 0	*
+pasta al pesto;trofie al pesto	pasta with pesto;pesto pasta	Pasta al pesto	Pasta with pesto	260	260	260	214 6.2 26.9 0.6 9.1 1.6 1.7 60 31 0.4 0 1.2 26 0.03 0.04 0.4 0.06 13 0 38 0.7 74 25 0.7 0	*

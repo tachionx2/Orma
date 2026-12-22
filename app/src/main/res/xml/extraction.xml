@@ -1,0 +1,1 @@
+<data-extraction-rules><cloud-backup disableIfNoEncryptionCapabilities="true"><exclude domain="sharedpref" path="sensor.xml"/><exclude domain="file" path="photos"/></cloud-backup><device-transfer><exclude domain="sharedpref" path="sensor.xml"/></device-transfer></data-extraction-rules>
