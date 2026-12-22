@@ -89,7 +89,8 @@ private fun effect(l: List<Entry>): String { val k = l.map { it.kind }.toSet(); 
 
 @Composable private fun Editor(e: Entry) {
     val bin: @Composable () -> Unit = { IconBtn(Icons.Filled.Close, tr("Togli", "Remove"), tint = pal.dim) { Store.remove(listOf(e.id)) } }
-    @Composable fun line(name: String, sub: String, c: @Composable () -> Unit) { Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(name); if (sub.isNotEmpty()) Dim(sub) }; c(); bin() } }
+    @Composable fun line(name: String, sub: String, c: @Composable () -> Unit) { if (tight) Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(name); if (sub.isNotEmpty()) Dim(sub) }; bin() }; Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { c() } }
+        else Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(name); if (sub.isNotEmpty()) Dim(sub) }; c(); bin() } }
     when (e.kind) {
         Entry.MONEY -> Column(Modifier.padding(vertical = 8.dp)) {
             var n by remember { mutableStateOf(e.note) }

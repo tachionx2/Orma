@@ -43,9 +43,10 @@ class Nav {
 }
 private val pad = Modifier.padding(horizontal = 20.dp)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Band(c: Color, label: String, over: Boolean, big: String, unit: String, sub: String, part: Double, on: () -> Unit) = Column(Modifier.fillMaxWidth().background(c).clickable(role = Role.Button, onClick = on).padding(20.dp, 18.dp)) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        Row(verticalAlignment = Alignment.CenterVertically) { T(label); if (over) Box(Modifier.padding(start = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(10.dp, 2.dp)) { T(tr("Oltre il limite", "Over the limit"), size = 14, w = FontWeight.SemiBold, c = Color(0xFF141413)) } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { T(label); if (over) Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(10.dp, 2.dp)) { T(tr("Oltre il limite", "Over the limit"), size = 14, w = FontWeight.SemiBold, c = Color(0xFF141413), lines = 1) } }
         Row(verticalAlignment = Alignment.Bottom) { T(big, size = 52, w = FontWeight.Bold, lines = 1); if (unit.isNotEmpty()) T(unit, Modifier.padding(start = 8.dp, bottom = 9.dp), 22, FontWeight.Bold) }
         T(sub)
         Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(.25f))) { Box(Modifier.fillMaxWidth(part.coerceIn(0.0, 1.0).toFloat()).fillMaxHeight().clip(CircleShape).background(Color.White)) }
@@ -89,7 +90,7 @@ private fun LazyListScope.rows(l: List<Entry>, open: (List<Long>) -> Unit) = ite
 /** The colour field every statistic starts with: period, number, chart. */
 @Composable private fun Field0(nav: Nav, c: Color, a: LocalDate, b: LocalDate, k: List<Bucket>, big: String, sub: String, v: List<Double>, goal: Double, more: Boolean, fmt: (Double) -> String, extra: @Composable () -> Unit = {}) = Column(Modifier.fillMaxWidth().background(c).padding(20.dp, 14.dp, 20.dp, 20.dp)) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        Seg(listOf(tr("Giorno", "Day"), tr("Settim.", "Week"), tr("Mese", "Month"), tr("Trim.", "Quarter"), tr("Anno", "Year")), nav.range.ordinal) { nav.range = Range.values()[it]; nav.off = 0; nav.sel = -1 }
+        Seg(if (tight) listOf(tr("Gio", "Day"), tr("Set", "Wk"), tr("Mese", "Mo"), tr("Trim", "Qtr"), tr("Anno", "Yr")) else listOf(tr("Giorno", "Day"), tr("Settim.", "Week"), tr("Mese", "Month"), tr("Trim.", "Quarter"), tr("Anno", "Year")), nav.range.ordinal) { nav.range = Range.values()[it]; nav.off = 0; nav.sel = -1 }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             IconBtn(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Periodo precedente", "Previous period"), Modifier.offset(x = (-12).dp)) { nav.off--; nav.sel = -1 }
             T(if (nav.sel in k.indices) full(nav.range, k[nav.sel]) else title(nav.range, nav.off, a, b), w = FontWeight.SemiBold)
