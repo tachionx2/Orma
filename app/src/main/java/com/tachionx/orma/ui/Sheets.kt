@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tachionx.orma.Mark
 import com.tachionx.orma.core.*
 import com.tachionx.orma.data.Category
 import com.tachionx.orma.data.Store

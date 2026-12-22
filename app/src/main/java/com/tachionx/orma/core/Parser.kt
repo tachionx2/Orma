@@ -216,13 +216,13 @@ class Parser(private val foods: FoodBook) {
         private val FILL = "di d del della dello dei degli delle il lo la i gli le e ed con al allo alla all ai agli alle in un po ho hai abbiamo mangiato bevuto preso fatto of the some and with i ate had drank drunk eaten my for at to per a colazione pranzo cena merenda spuntino breakfast lunch dinner snack oggi ieri stamattina stasera today yesterday this morning evening then poi anche also bit circa about da nel nella mio mia bel bella buon buona fresco fresca fresh si mi sono ho l su qualche alcune alcuni more".split(' ').toSet()
         private val SIZES = mapOf("grande" to 1.4, "grandi" to 1.4, "large" to 1.4, "big" to 1.4, "abbondante" to 1.5, "piccolo" to .65, "piccola" to .65, "piccoli" to .65, "piccole" to .65, "small" to .65, "doppio" to 2.0, "doppia" to 2.0, "double" to 2.0)
         private val UNITS = HashMap<String, String>().apply {
-            fun put(v: String, k: String) = k.split(' ').forEach { this[it] = v }
-            put("1", "g gr grammi grammo grams gram ml pizzico pinch"); put("100", "hg etto etti"); put("1000", "kg chilo chili l litro litri liter litre"); put("10", "cl")
-            put("glass", "bicchiere bicchieri calice calici glass glasses"); put("240", "tazza tazze cup cups"); put("30", "tazzina tazzine manciata manciate handful")
-            put("12", "cucchiaio cucchiai tablespoon tablespoons"); put("5", "cucchiaino cucchiaini teaspoon teaspoons filo drizzle"); put("slice", "fetta fette slice slices trancio")
-            put("p", "piatto piatti porzione porzioni plate plates portion serving servings bowl ciotola ciotole"); put("u", "pezzo pezzi piece pieces")
-            put("330", "lattina lattine can cans"); put("bottle", "bottiglia bottiglie bottle bottles"); put("125", "vasetto vasetti pot"); put("50", "pallina palline scoop scoops gusti")
-            put("8", "quadratino quadratini square squares"); put("28", "oncia oz ounces")
+            fun unit(v: String, k: String) = k.split(' ').forEach { this[it] = v }
+            unit("1", "g gr grammi grammo grams gram ml pizzico pinch"); unit("100", "hg etto etti"); unit("1000", "kg chilo chili l litro litri liter litre"); unit("10", "cl")
+            unit("glass", "bicchiere bicchieri calice calici glass glasses"); unit("240", "tazza tazze cup cups"); unit("30", "tazzina tazzine manciata manciate handful")
+            unit("12", "cucchiaio cucchiai tablespoon tablespoons"); unit("5", "cucchiaino cucchiaini teaspoon teaspoons filo drizzle"); unit("slice", "fetta fette slice slices trancio")
+            unit("p", "piatto piatti porzione porzioni plate plates portion serving servings bowl ciotola ciotole"); unit("u", "pezzo pezzi piece pieces")
+            unit("330", "lattina lattine can cans"); unit("bottle", "bottiglia bottiglie bottle bottles"); unit("125", "vasetto vasetti pot"); unit("50", "pallina palline scoop scoops gusti")
+            unit("8", "quadratino quadratini square squares"); unit("28", "oncia oz ounces")
         }
     }
 }

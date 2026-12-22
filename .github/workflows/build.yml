@@ -2,6 +2,7 @@ name: Orma
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency: { group: orma, cancel-in-progress: true }
