@@ -11,6 +11,7 @@ android {
         applicationId = "com.tachionx.orma"
         minSdk = 26
         targetSdk = 35
+        buildConfigField("boolean", "PROBE", "false")
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0.$versionCode"
     }
@@ -29,10 +30,12 @@ android {
             signingConfig = signingConfigs.getByName(if (System.getenv("ORMA_PASSWORD").isNullOrBlank()) "debug" else "orma")
         }
     }
+    // the release code, shrunk the same way, with a door for the automatic checks
+    buildTypes { create("check") { initWith(getByName("release")); buildConfigField("boolean", "PROBE", "true"); signingConfig = signingConfigs.getByName("debug"); matchingFallbacks += "release" } }
     splits { abi { isEnable = true; reset(); include("arm64-v8a", "x86_64"); isUniversalApk = false } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     lint { checkReleaseBuilds = false; abortOnError = false }
 }

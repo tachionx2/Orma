@@ -46,7 +46,7 @@ import java.time.format.DateTimeFormatter
 }
 
 /** What was understood. It is already saved: here it can be corrected, undone or completed. */
-@Composable fun Card(ids: List<Long>, unknown: List<String>, fresh: Boolean, note: String, add: (List<Entry>) -> Unit, pick: (String) -> Unit, close: () -> Unit) {
+@Composable fun Card(ids: List<Long>, unknown: List<String>, fresh: Boolean, note: String, ask: (Entry) -> Unit, pick: (String) -> Unit, close: () -> Unit) {
     Store.rev; val l = ids.mapNotNull { i -> Store.entries.firstOrNull { it.id == i } }
     LaunchedEffect(l.isEmpty(), ids) { if (ids.isNotEmpty() && l.isEmpty()) close() }
     Sheet(close) {
@@ -58,7 +58,7 @@ import java.time.format.DateTimeFormatter
             val u = unknown.joinToString(", "); T(if (l.isEmpty()) "“$u”" else tr("Non riconosciuto: ", "Not recognised: ") + u, Modifier.padding(top = 16.dp))
             FlowRow(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                 Chip(tr("È un cibo", "It’s food"), icon = Icons.Filled.Add) { pick(unknown.joinToString(" ")) }
-                if (l.isEmpty()) Chip(tr("È una spesa", "It’s an expense"), icon = Icons.Filled.Add) { add(listOf(Entry(kind = Entry.MONEY, t = System.currentTimeMillis(), amount = -100, cat = "altro", note = Txt.cap(unknown.joinToString(" "))))) }
+                if (l.isEmpty()) Chip(tr("È una spesa", "It’s an expense"), icon = Icons.Filled.Add) { ask(Entry(kind = Entry.MONEY, t = System.currentTimeMillis(), cat = "altro", note = Txt.cap(unknown.joinToString(" ")))) }
             }
             if (l.isEmpty()) Dim(tr("Funziona bene così: “12 euro di benzina”, “una mela”, “corso 30 minuti”.", "This works well: “12 euros on petrol”, “an apple”, “ran 30 minutes”."), Modifier.padding(top = 12.dp))
         }
@@ -68,6 +68,13 @@ import java.time.format.DateTimeFormatter
             Btn(tr("Fatto", "Done"), Modifier.weight(1f)) { close() }
         }
     }
+}
+/** An expense whose amount is still missing: nothing is saved until it is typed. */
+@Composable fun Ask(e: Entry, note: String, save: (Entry) -> Unit, close: () -> Unit) = Sheet(close) {
+    var n by remember { mutableStateOf(e.note) }; var x by remember { mutableDoubleStateOf(0.0) }
+    T(tr("Quanto hai speso?", "How much did you spend?"), size = 24, w = FontWeight.Bold); if (note.isNotEmpty()) Dim(note, Modifier.padding(top = 4.dp))
+    Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Input(n, tr("Descrizione", "Description"), Modifier.weight(1f)) { n = it.take(80) }; Num("ask", 0.0, "€", tr("Importo", "Amount"), 100.dp, blankZero = true) { x = it } }
+    Row(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) { Btn(tr("Annulla", "Cancel"), Modifier.weight(1f), soft = true) { close() }; Btn(tr("Salva", "Save"), Modifier.weight(1f), bg = if (x > 0) null else pal.dim) { if (x > 0 && x < 1e8) save(e.copy(note = n, amount = -Math.round(x * 100))) } }
 }
 private fun effect(l: List<Entry>): String { val k = l.map { it.kind }.toSet(); val o = ArrayList<String>(); val b = Store.budget()
     if (Entry.MONEY in k && b.budget > 0) o.add(if (b.leftToday >= 0) tr("Oggi ti restano ${Fmt.eur(b.leftToday)}.", "You have ${Fmt.eur(b.leftToday)} left today.") else tr("Oggi sei oltre di ${Fmt.eur(-b.leftToday)}.", "You are ${Fmt.eur(-b.leftToday)} over today."))
@@ -86,7 +93,7 @@ private fun effect(l: List<Entry>): String { val k = l.map { it.kind }.toSet(); 
     when (e.kind) {
         Entry.MONEY -> Column(Modifier.padding(vertical = 8.dp)) {
             var n by remember { mutableStateOf(e.note) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Input(n, tr("Descrizione", "Description"), Modifier.weight(1f)) { n = it.take(80); Store.update(cur(e).copy(note = n)) }; Num(e.id, kotlin.math.abs(e.amount) / 100.0, "€", tr("Importo", "Amount")) { x -> if (x > 0 && x < 1e8) Store.update(cur(e).let { it.copy(amount = Math.round(x * 100) * (if (it.amount < 0) -1 else 1)) }) }; bin() }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Input(n, tr("Descrizione", "Description"), Modifier.weight(1f)) { n = it.take(80); Store.update(cur(e).copy(note = n)) }; Num(e.id, kotlin.math.abs(e.amount) / 100.0, "€", tr("Importo", "Amount"), 100.dp, money = true) { x -> if (x > 0 && x < 1e8) Store.update(cur(e).let { it.copy(amount = Math.round(x * 100) * (if (it.amount < 0) -1 else 1)) }) }; bin() }
             if (e.amount < 0) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Store.cats.sortedBy { it.id != e.cat }.let { remember(e.id) { it } }.forEach { c -> Chip(Store.catName(c.id), e.cat == c.id, catIcons[c.icon]) { Store.update(cur(e).copy(cat = c.id)); Store.learn(e.note, c.id) } } }
             Row(Modifier.padding(top = 8.dp)) { Seg(listOf(tr("Uscita", "Expense"), tr("Entrata", "Income")), if (e.amount < 0) 0 else 1, field = false) { i -> val x = kotlin.math.abs(e.amount); Store.update(cur(e).copy(amount = if (i == 0) -x else x, cat = if (i == 1) Cats.INCOME else if (e.cat == Cats.INCOME) Cats.of(e.note, Store.learned, Store.foods).let { c -> if (Store.cats.any { it.id == c }) c else "altro" } else e.cat)) } }
             if (e.photo.isNotEmpty()) { val b by produceState<android.graphics.Bitmap?>(null, e.photo) { value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(e.photo, BitmapFactory.Options().apply { inSampleSize = 2 }) } }; b?.let { Image(it.asImageBitmap(), tr("Scontrino", "Receipt"), Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Fit) } }
@@ -143,8 +150,8 @@ private fun cur(e: Entry) = Store.entries.firstOrNull { it.id == e.id } ?: e
 @Composable private fun Choice(l: String, o: List<Pair<String, String>>, v: String, on: (String) -> Unit) { Column(Modifier.padding(vertical = 10.dp)) { T(l, Modifier.padding(bottom = 8.dp)); Seg(o.map { it.second }, o.indexOfFirst { it.first == v }, field = false) { on(o[it].first) } }; Rule() }
 
 @Composable private fun MoneyFields() { val s = Store.s
-    Field(tr("Saldo attuale", "Current balance"), tr("Quanto hai adesso, in tutto", "What you have now, in total")) { Num("bal", Store.budget().balance / 100.0, "€", tr("Saldo", "Balance"), blankZero = !s.setUp) { x -> val c = Math.round(x * 100); Store.set(Store.s.copy(start = Store.s.start + c - Store.budget().balance)) } }
-    Field(tr("Budget al mese", "Monthly budget"), tr("Comprese le spese fisse", "Fixed costs included")) { Num("bud", Store.amountFor(Store.today()) / 100.0, "€", "Budget", blankZero = true) { if (it >= 0) Store.setBudget(Math.round(it * 100)) } } }
+    Field(tr("Saldo attuale", "Current balance"), tr("Quanto hai adesso, in tutto", "What you have now, in total")) { Num("bal", Store.budget().balance / 100.0, "€", tr("Saldo", "Balance"), 134.dp, !s.setUp, true) { x -> val c = Math.round(x * 100); Store.set(Store.s.copy(start = Store.s.start + c - Store.budget().balance)) } }
+    Field(tr("Budget al mese", "Monthly budget"), tr("Comprese le spese fisse", "Fixed costs included")) { Num("bud", Store.amountFor(Store.today()) / 100.0, "€", "Budget", 134.dp, true, true) { if (it >= 0) Store.setBudget(Math.round(it * 100)) } } }
 @Composable private fun MeFields() { val s = Store.s; val m = s.me; fun me(f: (Me) -> Me) = Store.set(Store.s.copy(me = f(Store.s.me)))
     Choice(tr("Sesso", "Sex"), listOf("m" to tr("Uomo", "Male"), "f" to tr("Donna", "Female")), m.sex) { x -> me { it.copy(sex = x) } }
     Field(tr("Età", "Age")) { Num("age", m.age.toDouble(), "", tr("Età", "Age")) { x -> if (x in 18.0..110.0) me { it.copy(age = x.toInt()) } } }

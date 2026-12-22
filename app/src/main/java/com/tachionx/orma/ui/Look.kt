@@ -43,9 +43,10 @@ fun tr(it: String, en: String) = if (Store.s.lang == "it") it else en
 object Fmt {
     val loc: Locale get() = if (Store.s.lang == "it") Locale.ITALY else Locale.UK
     fun n(x: Double, d: Int = 0): String { val q = Math.round(x * Math.pow(10.0, d.toDouble())) / Math.pow(10.0, d.toDouble()); return NumberFormat.getNumberInstance(loc).apply { minimumFractionDigits = d; maximumFractionDigits = d }.format(if (q == 0.0) 0.0 else q) }
-    fun eur(c: Long) = (if (c < 0) "−" else "") + "€ " + n(abs(c) / 100.0, if (c % 100 == 0L) 0 else 2)
+    fun eur(c: Long) = (if (c < 0) "−" else "") + "€\u00A0" + n(abs(c) / 100.0, if (c % 100 == 0L) 0 else 2)
     fun eur0(c: Double) = eur(Math.round(c / 100) * 100)
     fun plain(x: Double) = (if (x == Math.floor(x)) x.toLong().toString() else String.format(Locale.US, "%.2f", x).trimEnd('0')).let { if (Store.s.lang == "it") it.replace('.', ',') else it }
+    fun money(x: Double) = Math.round(x * 100).let { c -> (if (c < 0) "-" else "") + abs(c) / 100 + if (c % 100 == 0L) "" else (if (Store.s.lang == "it") "," else ".") + "%02d".format(abs(c) % 100) }
     fun parse(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull()
 }
 
@@ -63,7 +64,7 @@ val Grotesk = FontFamily(Font(R.font.grotesk_400, FontWeight.Normal), Font(R.fon
     val cs = base.copy(primary = p.ink, onPrimary = p.bg, background = p.bg, onBackground = p.ink, surface = p.bg, onSurface = p.ink, onSurfaceVariant = p.dim, surfaceVariant = p.soft, surfaceContainerLow = p.bg, surfaceContainerHigh = p.bg, surfaceContainerHighest = p.soft, secondaryContainer = p.soft, onSecondaryContainer = p.ink, outline = p.dim, outlineVariant = p.line, primaryContainer = p.ink, onPrimaryContainer = p.bg)
     val t = Typography().run { fun TextStyle.g() = copy(fontFamily = Grotesk)
             copy(bodyLarge = bodyLarge.g(), bodyMedium = bodyMedium.g(), bodySmall = bodySmall.g(), labelLarge = labelLarge.g(), labelMedium = labelMedium.g(), labelSmall = labelSmall.g(), titleLarge = titleLarge.g(), titleMedium = titleMedium.g(), titleSmall = titleSmall.g(), headlineLarge = headlineLarge.g(), headlineMedium = headlineMedium.g(), headlineSmall = headlineSmall.g()) }
-    CompositionLocalProvider(LocalPal provides p) { MaterialTheme(colorScheme = cs, typography = t) { CompositionLocalProvider(LocalContentColor provides p.ink, LocalTextStyle provides TextStyle(fontFamily = Grotesk, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = "tnum"), content = content) } }
+    CompositionLocalProvider(LocalPal provides p) { MaterialTheme(colorScheme = cs, typography = t) { CompositionLocalProvider(LocalContentColor provides p.ink, LocalTextStyle provides TextStyle(fontFamily = Grotesk, fontSize = 16.sp, lineHeight = 22.sp), content = content) } }
 }
 
 @Composable fun T(s: String, m: Modifier = Modifier, size: Int = 16, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, lines: Int = Int.MAX_VALUE, align: TextAlign? = null) =
@@ -89,10 +90,10 @@ val Grotesk = FontFamily(Font(R.font.grotesk_400, FontWeight.Normal), Font(R.fon
         o.forEachIndexed { k, s -> Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (k == i) (if (field) Color.White else pal.ink) else Color.Transparent).clickable(role = Role.Tab) { on(k) }, Alignment.Center) { T(s, size = 14, w = FontWeight.Medium, c = if (k == i) (if (field) Color(0xFF141413) else pal.bg) else if (field) Color.White else pal.ink, lines = 1) } }
     }
 
-@Composable fun Num(key: Any, v: Double, suffix: String, label: String, width: Dp = 96.dp, blankZero: Boolean = false, on: (Double) -> Unit) {
-    var s by remember(key) { mutableStateOf(if (blankZero && v == 0.0) "" else Fmt.plain(v)) }
+@Composable fun Num(key: Any, v: Double, suffix: String, label: String, width: Dp = 96.dp, blankZero: Boolean = false, money: Boolean = false, on: (Double) -> Unit) {
+    var s by remember(key) { mutableStateOf(if (blankZero && v == 0.0) "" else if (money) Fmt.money(v) else Fmt.plain(v)) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicTextField(s, { x -> if (x.length < 12) { s = x; if (x.isBlank() && blankZero) on(0.0) else Fmt.parse(x)?.let(on) } }, Modifier.width(width).semantics { contentDescription = label }, singleLine = true, textStyle = LocalTextStyle.current.copy(color = pal.ink, textAlign = TextAlign.End), cursorBrush = SolidColor(pal.ink),
+        BasicTextField(s, { x -> if (x.length < 14) { s = x; if (x.isBlank() && blankZero) on(0.0) else Fmt.parse(x)?.let(on) } }, Modifier.width(width).semantics { contentDescription = label }, singleLine = true, textStyle = LocalTextStyle.current.copy(color = pal.ink, textAlign = TextAlign.End), cursorBrush = SolidColor(pal.ink),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), decorationBox = { f -> Box(Modifier.height(46.dp).clip(RoundedCornerShape(11.dp)).background(pal.soft).padding(horizontal = 12.dp), Alignment.CenterEnd) { f() } })
         if (suffix.isNotEmpty()) T(suffix)
     }

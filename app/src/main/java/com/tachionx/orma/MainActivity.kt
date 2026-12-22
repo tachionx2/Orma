@@ -2,7 +2,6 @@ package com.tachionx.orma
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -68,6 +68,7 @@ const val VOICE = "com.tachionx.orma.VOICE"
 class MainActivity : ComponentActivity() {
     private var wantVoice by mutableStateOf(false)
     private var said by mutableStateOf("")
+    var shown by mutableStateOf("")
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Store.init(this); Alerts.channels(this); take(intent)
@@ -81,7 +82,7 @@ class MainActivity : ComponentActivity() {
     private fun take(i: Intent?) {
         if (i?.action == VOICE) { wantVoice = true; i.action = Intent.ACTION_MAIN }
         // test builds only: sample data and a sentence can be passed in from outside
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) { if (i?.hasExtra("demo") == true) Demo.fill(i.getStringExtra("demo") ?: "it"); i?.getStringExtra("say")?.let { said = it } }
+        if (BuildConfig.PROBE) { if (i?.hasExtra("demo") == true) Demo.fill(i.getStringExtra("demo") ?: "it"); i?.getStringExtra("say")?.let { said = it }; i?.getStringExtra("photo")?.let { shown = it }; if (i?.hasExtra("probe") == true) lifecycleScope.launch { Demo.probe(this@MainActivity) } }
     }
     override fun onResume() { super.onResume(); Steps.start(this); lifecycleScope.launch { Steps.subscribe(this@MainActivity); while (true) { Steps.sync(this@MainActivity); delay(60000) } }.also { job = it }; Alerts.schedule(this) }
     private var job: kotlinx.coroutines.Job? = null
@@ -94,10 +95,11 @@ class MainActivity : ComponentActivity() {
 
 private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList(), val fresh: Boolean = true, val note: String = "")
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun App(act: MainActivity, wantVoice: Boolean, voiceTaken: () -> Unit, said: String, saidTaken: () -> Unit) {
     val nav = remember { Nav() }; val fm = LocalFocusManager.current; val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }; var card by remember { mutableStateOf<Shown?>(null) }; var settings by remember { mutableStateOf(false) }
-    var pick by remember { mutableStateOf<Triple<String, List<String>, String>?>(null) }; var cam by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf<Triple<String, List<String>, String>?>(null) }; var ask by remember { mutableStateOf<Pair<Entry, String>?>(null) }; var cam by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }
     fun toast(s: String) = Toast.makeText(act, s, Toast.LENGTH_LONG).show()
 
     fun add(l: List<Entry>, unk: List<String> = emptyList(), note: String = "") { val r = Store.add(l); card = Shown(r.map { it.id }, unk, true, note); Alerts.check(act, r.map { it.kind }.toSet()); Widget.refresh(act) }
@@ -115,9 +117,11 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
         if (b == null) { busy = false; to.delete(); toast(tr("Non riesco ad aprire la foto.", "I can’t open the photo.")); return@launch }
         if (receipt) Vision.receipt(b) { r -> busy = false; val t = (r?.date?.takeIf { it != Store.today() }?.atTime(12, 0)?.atZone(Store.zone)?.toInstant()?.toEpochMilli()) ?: System.currentTimeMillis()
             val cents = r?.cents; val shop = r?.shop ?: ""; val c = Cats.of(shop, Store.learned, Store.foods).let { x -> if (Store.cats.any { it.id == x }) x else "altro" }
-            add(listOf(Entry(kind = Entry.MONEY, t = t, amount = -(cents ?: 100L), cat = c, note = shop.ifEmpty { tr("Scontrino", "Receipt") }, photo = to.absolutePath)), note = if (cents == null) tr("Non ho trovato il totale: scrivilo tu.", "I couldn’t find the total: please type it.") else tr("Controlla che l’importo sia giusto.", "Check that the amount is right.")) }
+            val e = Entry(kind = Entry.MONEY, t = t, amount = -(cents ?: 0L), cat = c, note = shop.ifEmpty { tr("Scontrino", "Receipt") }, photo = to.absolutePath)
+            if (cents == null) ask = e to tr("Non ho trovato il totale nella foto: scrivilo tu.", "I couldn’t find the total in the photo: please type it.") else add(listOf(e), note = tr("Controlla che l’importo sia giusto.", "Check that the amount is right.")) }
         else Vision.food(b) { g -> busy = false; to.delete(); pick = Triple("", g, if (g.isEmpty()) tr("Dalla foto non lo riconosco: scrivi il nome.", "I can’t tell from the photo: type its name.") else tr("Dalla foto potrebbe essere uno di questi. La quantità la confermi tu.", "From the photo it could be one of these. You confirm the amount.")) }
     } }
+    LaunchedEffect(act.shown) { if (act.shown.isNotEmpty()) { val (k, f) = act.shown.split(":"); act.shown = ""; receipt = k == "receipt"; read(Uri.fromFile(File(act.filesDir, f)), Vision.newPhoto(act).first) } }
     val shoot = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> val f = file; if (ok && f != null) read(androidx.core.content.FileProvider.getUriForFile(act, act.packageName + ".files", f), f) else f?.delete() }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) read(u, Vision.newPhoto(act).first) }
 
@@ -170,10 +174,11 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
                 val on = voice.listening
                 Box(Modifier.size(56.dp).scale(if (on) 1f + voice.level * .16f else 1f).clip(CircleShape).background(if (on) pal.food else pal.ink).clickable(role = Role.Button) { if (q.isNotBlank()) submit(q) else if (on) voice.stop() else speak() }, Alignment.Center) { Icon(if (q.isNotBlank()) Icons.Filled.ArrowUpward else if (on) Icons.Filled.Stop else Icons.Filled.Mic, if (q.isNotBlank()) tr("Registra", "Log it") else tr("Parla", "Speak"), Modifier.size(26.dp), if (on) Color.White else pal.bg) }
             }
-            Row(Modifier.fillMaxWidth()) { listOf(Icons.Filled.Today to tr("Oggi", "Today"), Icons.Filled.AccountBalanceWallet to tr("Soldi", "Money"), Icons.Filled.Restaurant to tr("Cibo", "Food"), Icons.AutoMirrored.Filled.DirectionsRun to tr("Movimento", "Movement")).forEachIndexed { i, (ic, l) -> val s = nav.tab == i; Column(Modifier.weight(1f).clickable(role = Role.Tab) { nav.go(i) }.semantics { selected = s }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(ic, null, Modifier.size(24.dp), if (s) pal.ink else pal.dim); T(l, size = 13, w = if (s) FontWeight.SemiBold else FontWeight.Normal, c = if (s) pal.ink else pal.dim, lines = 1, align = TextAlign.Center) } } }
+            if (WindowInsets.isImeVisible) Spacer(Modifier.height(6.dp)) else Row(Modifier.fillMaxWidth()) { listOf(Icons.Filled.Today to tr("Oggi", "Today"), Icons.Filled.AccountBalanceWallet to tr("Soldi", "Money"), Icons.Filled.Restaurant to tr("Cibo", "Food"), Icons.AutoMirrored.Filled.DirectionsRun to tr("Movimento", "Movement")).forEachIndexed { i, (ic, l) -> val s = nav.tab == i; Column(Modifier.weight(1f).clickable(role = Role.Tab) { nav.go(i) }.semantics { selected = s }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(ic, null, Modifier.size(24.dp), if (s) pal.ink else pal.dim); T(l, size = 13, w = if (s) FontWeight.SemiBold else FontWeight.Normal, c = if (s) pal.ink else pal.dim, lines = 1, align = TextAlign.Center) } } }
         }
     }
-    card?.let { c -> key(c) { Card(c.ids, c.unknown, c.fresh, c.note, { add(it, note = tr("Scrivi l’importo.", "Type the amount.")) }, { w -> pick = Triple(w, emptyList(), "") }) { card = null; Widget.refresh(act) } } }
+    card?.let { c -> key(c) { Card(c.ids, c.unknown, c.fresh, c.note, { card = null; ask = it to "" }, { w -> pick = Triple(w, emptyList(), "") }) { card = null; Widget.refresh(act) } } }
+    ask?.let { (e, n) -> Ask(e, n, { x -> ask = null; add(listOf(x)) }) { ask = null; if (e.photo.isNotEmpty()) File(e.photo).delete() } }
     pick?.let { p -> Picker(p.first, p.second, p.third, { f -> pick = null; card = null; add(listOf(Entry(kind = Entry.FOOD, t = System.currentTimeMillis(), food = f.key, grams = f.portion))) }) { pick = null } }
 }
 

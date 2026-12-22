@@ -6,6 +6,20 @@ import kotlin.random.Random
 
 /** Sample data for test builds, so screens can be checked full. Never reached from the app itself. */
 object Demo {
+    /** Runs the parts a finger cannot reach from a script and writes what happened to files/probe. */
+    suspend fun probe(c: android.content.Context) {
+        val d = java.io.File(c.filesDir, "probe").apply { mkdirs() }; val log = StringBuilder()
+        fun step(n: String, f: () -> String) { log.append(n).append(": ").append(runCatching(f).getOrElse { "ERROR $it" }).append("\n") }
+        val a = Store.today().withDayOfMonth(1); val r = Report("Test", a, a.plusMonths(1))
+        step("pdf") { java.io.File(d, "t.pdf").outputStream().use { r.pdf(it) }; "ok" }; step("xlsx") { java.io.File(d, "t.xlsx").outputStream().use { r.xlsx(it) }; "ok" }
+        fun state() = "${Store.entries.size} entries, ${Store.steps.size} hours, ${Store.budget().balance} balance, ${Store.budget().leftToday} left, ${Store.cats.size} cats"
+        step("before") { state() }; step("restore") { Store.restore(Store.backup()); state() }; step("broken file") { runCatching { Store.restore("{\"app\":\"orma\",\"entries\":[]}") }.isFailure.toString() + ", " + state() }
+        Store.set(Store.s.copy(trackSteps = true)); com.tachionx.orma.sys.Steps.subscribe(c); val n = runCatching { com.tachionx.orma.sys.Steps.sync(c) }
+        step("steps") { "recorder answered $n, sensor ${com.tachionx.orma.sys.Steps.hasSensor(c)}" }
+        val w = androidx.work.OneTimeWorkRequestBuilder<com.tachionx.orma.sys.Tick>().build(); val m = androidx.work.WorkManager.getInstance(c); m.enqueue(w); kotlinx.coroutines.delay(5000)
+        val st = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { m.getWorkInfoById(w.id).get()?.state.toString() } }; step("background job") { st.toString() }
+        java.io.File(d, "log.txt").writeText(log.toString())
+    }
     fun fill(lang: String) {
         Store.db.wipe(); Store.reload(); val r = Random(7); val today = Store.today(); val l = ArrayList<Entry>(); val st = ArrayList<HourSteps>(); val now = System.currentTimeMillis()
         Store.set(Settings(setUp = true, lang = lang, start = 320000, me = Me(age = 40, w = 80.0, target = 75.0)))

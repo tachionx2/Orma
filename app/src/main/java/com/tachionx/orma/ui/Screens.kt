@@ -55,7 +55,7 @@ private val pad = Modifier.padding(horizontal = 20.dp)
 @Composable fun Today(nav: Nav, open: (List<Long>) -> Unit) {
     val d0 = Store.today(); val b = Store.budget(d0); val d = Store.ledger().day(d0); val me = Store.s.me; val steps = d.steps + Steps.live
     val burn = d.burn(me) + Body.stepKcal(Steps.live, 0, me); val g = Body.goal(me).kcal; val eaten = d.food?.get(0) ?: 0.0; val most = g + if (Store.s.addBurned) burn else 0.0; val left = most - eaten
-    val list = Store.entries.filter { Store.ledger().dateOf(it.t) == d0 }
+    val list = remember(Store.rev, d0) { Store.entries.filter { Store.ledger().dateOf(it.t) == d0 } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { if (b.budget > 0) Band(pal.money, tr("Puoi ancora spendere oggi", "You can still spend today"), b.leftToday < 0, Fmt.eur(b.leftToday), "", tr("${Fmt.eur0(b.leftMonth.toDouble())} di budget per ${b.daysLeft} giorni. Saldo ${Fmt.eur0(b.balance.toDouble())}", "${Fmt.eur0(b.leftMonth.toDouble())} of budget for ${b.daysLeft} days. Balance ${Fmt.eur0(b.balance.toDouble())}"), if (b.perDay > 0) b.today.toDouble() / b.perDay else 1.0) { nav.go(1) }
             else Band(pal.money, tr("Speso oggi", "Spent today"), false, Fmt.eur(d.expense), "", tr("Saldo ${Fmt.eur0(b.balance.toDouble())}. Imposta un budget per avere un limite.", "Balance ${Fmt.eur0(b.balance.toDouble())}. Set a budget to get a limit."), 0.0) { nav.go(1) } }
@@ -118,6 +118,7 @@ private fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().da
     val now = Store.budget(); val prev = Store.budget(now.from.minusDays(1)); val free = max(0L, Store.amountFor(Ledger.monthOf(minOf(today, b.minusDays(1)), Store.s.first).first) - max(now.fixed, prev.fixed)).toDouble()
     val goal = if (nav.net) 0.0 else when (r) { Range.DAY -> 0.0; Range.WEEK, Range.MONTH -> free / 30.4; Range.QUARTER -> free * 12 / 52; Range.YEAR -> free }
     var menu by remember { mutableStateOf(false) }
+    val budgets = remember(Store.rev, today) { (0L..11L).map { now.from.minusMonths(it) }.filter { Store.amountFor(it) > 0 }.map { it to Store.budget(it.plusMonths(1).minusDays(1)) }.filter { it.second.spent > 0 } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Field0(nav, pal.money, a, b, k, if (nav.sel in v.indices) Fmt.eur(v[nav.sel].toLong()) else if (nav.net) (if (net > 0) "+" else "") + Fmt.eur0(net.toDouble()) else Fmt.eur0(exp.toDouble()), if (nav.net) tr("Risultato", "Profit or loss") else tr("Spesi", "Spent"), v, goal, true, { Fmt.eur0(it) }) { Seg(listOf(tr("Spese", "Spending"), tr("Risultato", "Profit/loss")), if (nav.net) 1 else 0, Modifier.padding(top = 14.dp)) { nav.net = it == 1; nav.sel = -1 } } }
         item {
@@ -128,7 +129,7 @@ private fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().da
         val by = list.filter { it.amount < 0 }.groupBy { it.cat }.map { (c, l) -> c to -l.sumOf { it.amount } }.sortedByDescending { it.second }
         if (by.isNotEmpty()) item { Column(pad) { Head(tr("Dove vanno", "Where it goes")); by.forEach { (c, x) -> Meter(Store.catName(c), "${Fmt.eur0(x.toDouble())}, ${Fmt.n(x * 100.0 / exp)}%", x.toDouble() / by[0].second, pal.money) } } }
         if (r == Range.MONTH || r == Range.QUARTER || r == Range.YEAR) {
-            val ms = (0L..11L).map { now.from.minusMonths(it) }.filter { Store.amountFor(it) > 0 }.map { it to Store.budget(it.plusMonths(1).minusDays(1)) }.filter { it.second.spent > 0 }
+            val ms = budgets
             if (ms.isNotEmpty()) item { Column(pad) { Head(tr("Budget mese per mese", "Budget month by month")); ms.forEach { (m, x) -> Meter(title(Range.MONTH, 0, m, m.plusMonths(1)), "${Fmt.eur0(x.spent.toDouble())} / ${Fmt.eur0(x.budget.toDouble())}", x.spent.toDouble() / x.budget, if (x.spent > x.budget) pal.food else pal.money) } } }
         }
         item { Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Movimenti", "Transactions")); if (list.isNotEmpty()) Box { Row(Modifier.heightIn(min = 48.dp).clickable { menu = true }, verticalAlignment = Alignment.CenterVertically) { T(tr("Esporta", "Export"), w = FontWeight.Medium); Icon(Icons.Filled.ArrowDropDown, null) }
@@ -140,7 +141,7 @@ private fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().da
 
 private val names = mapOf("prot" to ("Proteine" to "Protein"), "carb" to ("Carboidrati" to "Carbohydrates"), "fat" to ("Grassi" to "Fat"), "fib" to ("Fibre" to "Fibre"), "free" to ("Zuccheri aggiunti e liberi" to "Added and free sugars"), "sat" to ("Grassi saturi" to "Saturated fat"), "na" to ("Sodio" to "Sodium"), "fol" to ("Folati (B9)" to "Folate (B9)"), "ca" to ("Calcio" to "Calcium"), "fe" to ("Ferro" to "Iron"), "pot" to ("Potassio" to "Potassium"), "mg" to ("Magnesio" to "Magnesium"), "zn" to ("Zinco" to "Zinc"))
 private fun nut(k: String) = names[k]?.let { tr(it.first, it.second) } ?: (tr("Vitamina ", "Vitamin ") + k)
-private val fortified = Regex("mandorla|cereali|proteine|red bull|soia|nuggets|patatine|burro|maionese|zucchero|merend|pancarr|cracker|barretta|cacao|seitan|semi|sesamo|lardo|olio|aglio|marg|senape|aceto|decaff|fegato")
+private val fortified = Regex("mandorla$|bastoncini|merluzzo secco|cereali|proteine|red bull|soia|nuggets|patatine|burro|maionese|zucchero|merend|pancarr|cracker|barretta|cacao|seitan|semi|sesamo|lardo|olio|aglio|marg|senape|aceto|decaff|fegato")
 private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.filter { it.src != "*" && !fortified.containsMatchIn(it.key) && it.v[0] * it.portion / 100 < 450 }.sortedByDescending { it.v[i] * it.portion }.take(4).joinToString(", ") { it.name(Store.s.lang).lowercase() } + "." }
 
 @Composable fun Eat(nav: Nav, open: (List<Long>) -> Unit) {
