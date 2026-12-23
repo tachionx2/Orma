@@ -12,6 +12,11 @@ adb shell am force-stop $P; adb shell am start -W -n $A --es demo it; shot 01_og
 tapt "Soldi"; shot 02_soldi; tapt "Anno"; shot 03_soldi_anno; tapt "^Risultato"; shot 04_risultato; adb shell input swipe 500 1700 500 500 300; shot 05_soldi_sotto
 tapt "Cibo"; tapt "Mese"; shot 06_cibo; adb shell input swipe 500 1700 500 400 300; shot 07_equilibrio; adb shell input swipe 500 1700 500 300 300; shot 08_vitamine
 tapt "Movimento"; tapt "Settim."; shot 09_movimento; tapt "Inizia"; shot 10_sessione 4; tapt "Ferma e salva"; shot 11_sessione_salvata; tapt "Annulla"
+tapt "Tempo"; shot 30_tempo; tapt "^Lavoro"; tapt "^Musica"; shot 31_due_insieme 4; adb shell dumpsys notification --noredact | grep -A3 "id=8" | head -8 > shots/notifica.txt; adb shell input swipe 540 1700 540 500 300; shot 32_tempo_sotto
+adb shell input swipe 540 500 540 1700 300; sleep 1; tapt "^Lavoro"; tapt "Mese"; shot 33_mese; adb shell input tap 400 1330; shot 34_barra; tapt "Apri"; shot 35_giorno; tapt "@Scegli"; adb shell input tap 540 950; shot 36_calendario 2; adb shell input keyevent 4; sleep 1
+adb shell am force-stop $P; adb shell am start -W -n $A; sleep 3; tapt "Tempo"; shot 37_riaperta; adb shell "am start -n $A --es say 'ferma tutto'"; shot 38_ferma 2
+adb shell "am start -n $A --es say 'ieri lavoro dalle 9 e mezza alle 12 e studio 45 minuti'"; shot 39_a_voce 3; tapt "Fatto"; adb shell "am start -n $A --es say 'giardinaggio 2 ore'"; shot 40_nuova 3; tapt "Crea"; shot 41_creata 2; tapt "Fatto"; tapt "Tempo"; adb shell input swipe 540 1700 540 700 300; sleep 1; tapt "Aggiungi a mano"; shot 42_a_mano 2; tapt "^Fine"; shot 43_ora 2; adb shell am force-stop $P; adb shell am start -W -n $A; sleep 3
+tapt "Soldi"; tapt "Trim."; shot 44_trimestre; tapt "Giorno"; shot 45_soldi_giorno; tapt "Cibo"; shot 46_cibo_settimana
 adb shell "am start -n $A --es say 'speso 12 euro e 50 di benzina, mangiato panino con prosciutto crudo e mozzarella e corso 30 minuti'"; shot 12_frase 3; tapt "Fatto"
 adb shell "am start -n $A --es say 'mangiato una zuppetta strana'"; shot 13_sconosciuto 3; tapt "È un cibo"; shot 14_cerca 4; adb shell am force-stop $P; adb shell am start -W -n $A; sleep 3
 tapt "12 € benzina, una mela…"; adb shell input text "benzina%s40%sfarmacia%s12.30"; shot 14b_scrivo 2; adb shell input keyevent 66; shot 14c_scritto 2; tapt "Fatto"
@@ -23,9 +28,9 @@ adb shell am start -n $A --ez probe true; sleep 12; adb pull /data/data/$P/files
 tapt "Impostazioni"; shot 15_impostazioni; tapt "Categorie e spese fisse"; shot 16_categorie; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4
 adb shell cmd uimode night yes; shot 17_scuro 4; tapt "Soldi"; shot 18_scuro_soldi; adb shell cmd uimode night no
 adb shell am force-stop $P; adb shell am start -W -n $A --es demo en; shot 19_english 6; tapt "Speak"; shot 20_mic 3
-adb shell wm density 540; adb shell settings put system font_scale 1.3; adb shell am force-stop $P; adb shell am start -W -n $A --es demo it; shot 23_piccolo 6; tapt "Soldi"; shot 24_piccolo_soldi; tapt "Movimento"; shot 25_piccolo_mov
+adb shell wm density 540; adb shell settings put system font_scale 1.3; adb shell am force-stop $P; adb shell am start -W -n $A --es demo it; shot 23_piccolo 6; tapt "Soldi"; shot 24_piccolo_soldi; tapt "Movimento"; shot 25_piccolo_mov; tapt "Tempo"; shot 28_piccolo_tempo
 adb shell "am start -n $A --es say 'speso 12 euro di benzina, mangiato prosciutto crudo e mozzarella e corso 30 minuti'"; shot 26_piccolo_frase 3; adb shell input swipe 500 1700 500 300 300; shot 27_piccolo_frase 1
 adb shell wm density reset; adb shell settings put system font_scale 1.0
 adb logcat -d -b crash > shots/crash_debug.txt
-adb uninstall $P; adb logcat -c; adb install dbg/release.apk; for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $A | grep TotalTime; done > shots/avvio.txt; shot 21_release 3; adb shell input swipe 500 1800 500 300 200; tapt "Start"; tapt "Inizia"; shot 22_release_oggi 3
+adb uninstall $P; adb logcat -c; adb install dbg/release.apk; for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $A | grep TotalTime; done > shots/avvio.txt; shot 21_release 3; adb shell input swipe 500 1800 500 300 200; tapt "Start"; tapt "Inizia"; shot 22_release_oggi 3; tapt "Time"; shot 29_release_tempo 2; tapt "Work"; shot 29b_release_creata 2; tapt "Work"; shot 29c_release_avviata 3
 adb logcat -d -b crash > shots/crash_release.txt; adb logcat -d | grep -iE "$P|AndroidRuntime" | tail -60 > shots/log.txt; true

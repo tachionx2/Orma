@@ -101,10 +101,13 @@ class TaskNames(tasks: List<Task>) {
         val stem = w[0].replace(Regex("[aeiou]+$"), "")
         val p = if (w.size == 1 && stem.length >= 4) "$stem(?:[aeiou]{0,2}|[ai]?(?:ato|ata|are|ando|ere|endo|ire|ito|ita|uto)|ing|ed|s)" else w.joinToString("[^a-z0-9]+")
         Triple(t.id, p, w.joinToString(" ").length)
-    }.sortedByDescending { it.third }.map { it.first to Regex("\\b${it.second}\\b") }
+        }.sortedByDescending { it.third }.map { it.first to Regex("\\b${it.second}\\b") }
+    private val exact = tasks.associate { it.id to Txt.norm(it.name) }
     val any: Regex? = if (re.isEmpty()) null else Regex(re.joinToString("|") { "(?:${it.second.pattern})" })
     /** Ids in the order they are said, and the sentence without their names. The longest name wins. */
-    fun find(s: String): Pair<List<String>, String> { var x = s; val hit = ArrayList<Pair<Int, String>>()
-        for ((id, r) in re) { val m = r.find(x) ?: continue; hit.add(m.range.first to id); x = x.replaceRange(m.range, " ".repeat(m.value.length)) }
+    fun find(s: String): Pair<List<String>, String> { var x = s; var hit: List<Pair<Int, String>> = emptyList(); val sure = HashSet<String>()
+        for ((id, r) in re) { val m = r.find(x) ?: continue; hit = hit + (m.range.first to id); if (m.value == exact[id]) sure.add(id); x = x.replaceRange(m.range, " ".repeat(m.value.length)) }
+        // "ho lavorato al Progetto Orma" is about the project, not about "Lavoro"
+        if (sure.isNotEmpty()) hit = hit.filter { it.second in sure }
         return hit.sortedBy { it.first }.map { it.second } to x.trim() }
 }

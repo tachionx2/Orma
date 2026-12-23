@@ -46,14 +46,17 @@ import java.time.format.DateTimeFormatter
 }
 
 /** What was understood. It is already saved: here it can be corrected, undone or completed. */
-@Composable fun Card(ids: List<Long>, unknown: List<String>, fresh: Boolean, note: String, ask: (Entry) -> Unit, pick: (String) -> Unit, close: () -> Unit) {
+@Composable fun Card(ids: List<Long>, unknown: List<String>, fresh: Boolean, note: String, ask: (Entry) -> Unit, pick: (String) -> Unit, create: NewTask?, make: (NewTask) -> Unit, close: () -> Unit) {
     Store.rev; val l = ids.mapNotNull { i -> Store.entries.firstOrNull { it.id == i } }
     LaunchedEffect(l.isEmpty(), ids) { if (ids.isNotEmpty() && l.isEmpty()) close() }
     Sheet(close) {
-        T(if (l.isEmpty()) tr("Non ho capito", "I didn’t get that") else if (fresh) tr("Capito", "Got it") else tr("Modifica", "Edit"), size = 24, w = FontWeight.Bold)
+        T(if (l.isEmpty() && create != null) tr("Nuova attività?", "New activity?") else if (l.isEmpty()) tr("Non ho capito", "I didn’t get that") else if (fresh) tr("Capito", "Got it") else tr("Modifica", "Edit"), size = 24, w = FontWeight.Bold)
         if (note.isNotEmpty()) Dim(note, Modifier.padding(top = 4.dp))
         l.forEach { key(it.id) { Editor(it) } }
         if (l.isNotEmpty()) When(l)
+        if (create != null) { var n by remember { mutableStateOf(create.name) }
+            T(tr("Non è ancora tra le tue attività. La creo?", "It isn’t among your activities yet. Create it?"), Modifier.padding(top = 10.dp)); if (create.minutes > 0) Dim(Fmt.dur(create.minutes * 60000L) + if (create.start >= 0) tr(", dalle ", ", from ") + "%d:%02d".format(create.start / 60, create.start % 60) else "")
+            Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Input(n, tr("Nome dell’attività", "Activity name"), Modifier.weight(1f)) { n = it.take(40) }; Btn(if (create.run) tr("Crea e avvia", "Create and start") else tr("Crea", "Create"), bg = pal.time, fg = androidx.compose.ui.graphics.Color.White) { if (n.isNotBlank()) make(NewTask(n, create.start, create.minutes, create.run)) } } }
         if (unknown.isNotEmpty()) {
             val u = unknown.joinToString(", "); T(if (l.isEmpty()) "“$u”" else tr("Non riconosciuto: ", "Not recognised: ") + u, Modifier.padding(top = 16.dp))
             FlowRow(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
@@ -84,7 +87,7 @@ private fun effect(l: List<Entry>): String { val k = l.map { it.kind }.toSet(); 
 @Composable private fun When(l: List<Entry>) {
     var open by remember { mutableStateOf(false) }; val d = Store.ledger().dateOf(l[0].t)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { open = true }, Arrangement.SpaceBetween, Alignment.CenterVertically) { T(tr("Quando", "When")); T(if (d == Store.today()) tr("Oggi", "Today") else d.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", Fmt.loc)), w = FontWeight.SemiBold) }
-    if (open) { val s = rememberDatePickerState(d.toEpochDay() * 86400000L); DatePickerDialog({ open = false }, { TextButton({ open = false; s.selectedDateMillis?.let { ms -> val nd = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate(); l.forEach { e -> Store.update(e.copy(t = Instant.ofEpochMilli(e.t).atZone(Store.zone).with(nd).toInstant().toEpochMilli())) } } }) { T("OK") } }) { DatePicker(s) } }
+    if (open) { val max = Store.today().toEpochDay() * 86400000L; val s = rememberDatePickerState(d.toEpochDay() * 86400000L, selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= max }); DatePickerDialog({ open = false }, { TextButton({ open = false; s.selectedDateMillis?.let { ms -> val nd = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate(); l.forEach { e -> val t = Instant.ofEpochMilli(e.t).atZone(Store.zone).with(nd).toInstant().toEpochMilli(); Store.update(e.copy(t = t, end = if (e.end == 0L) 0L else e.end + t - e.t)) } } }) { T("OK") } }) { DatePicker(s) } }
 }
 
 @Composable private fun Editor(e: Entry) {
@@ -104,6 +107,7 @@ private fun effect(l: List<Entry>): String { val k = l.map { it.kind }.toSet(); 
             line(f?.name(Store.s.lang) ?: "?", Fmt.n((f?.v?.get(0) ?: 0.0) * e.grams / 100) + " kcal") { IconBtn(Icons.Filled.Remove, tr("Meno", "Less")) { to(e.grams - step) }; Num(e.id to bump, e.grams, "g", tr("Grammi", "Grams"), 64.dp) { g -> if (g > 0) Store.update(cur(e).copy(grams = g.coerceAtMost(20000.0))) }; IconBtn(Icons.Filled.Add, tr("Di più", "More")) { to(e.grams + step) } } }
         Entry.SPORT -> { fun re(m: Int, k: Double) = cur(e).copy(minutes = m, km = k, kcal = Math.round(Body.sport(e.act, m.toDouble(), k, Store.s.me.w)).toInt())
             line(Body.act(e.act)?.name(Store.s.lang) ?: e.act, Fmt.n(e.kcal.toDouble()) + " kcal") { Num(e.id, e.minutes.toDouble(), "min", tr("Minuti", "Minutes"), 58.dp) { m -> if (m in 1.0..1440.0) Store.update(re(m.toInt(), cur(e).km)) }; Num(e.id, e.km, "km", "Km", 62.dp, true) { k -> if (k in 0.0..500.0) Store.update(re(cur(e).minutes, k)) } } }
+        Entry.TIME -> Timed(cur(e), { Store.update(it) }) { Store.remove(listOf(e.id)) }
         Entry.STEPS -> line(tr("Passi", "Steps"), "") { Num(e.id, e.steps.toDouble(), "", tr("Passi", "Steps")) { x -> if (x in 1.0..200000.0) Store.update(cur(e).copy(steps = x.toInt())) } }
         else -> line(tr("Peso", "Weight"), "") { Num(e.id, e.kg, "kg", tr("Peso", "Weight")) { x -> if (x in 30.0..300.0) Store.update(cur(e).copy(kg = x)) } }
     }

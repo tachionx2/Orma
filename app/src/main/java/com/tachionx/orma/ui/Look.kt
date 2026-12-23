@@ -47,12 +47,17 @@ object Fmt {
     fun eur0(c: Double) = eur(Math.round(c / 100) * 100)
     fun plain(x: Double) = (if (x == Math.floor(x)) x.toLong().toString() else String.format(Locale.US, "%.2f", x).trimEnd('0')).let { if (Store.s.lang == "it") it.replace('.', ',') else it }
     fun money(x: Double) = Math.round(x * 100).let { c -> (if (c < 0) "-" else "") + abs(c) / 100 + if (c % 100 == 0L) "" else (if (Store.s.lang == "it") "," else ".") + "%02d".format(abs(c) % 100) }
+    fun dur(ms: Long): String { val m = (ms + 500) / 60000; return if (m < 60) "$m min" else "${m / 60}h" + if (m % 60 == 0L) "" else " ${"%02d".format(m % 60)}m" }
+    fun watch(ms: Long): String { val s = maxOf(0L, ms) / 1000; return (if (s >= 3600) "${s / 3600}:%02d" else "%d").format(s / 60 % 60) + ":%02d".format(s % 60) }
+    fun hour(t: Long): String = java.time.Instant.ofEpochMilli(t).atZone(Store.zone).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
     fun parse(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull()
 }
 
-class Pal(val dark: Boolean, val bg: Color, val ink: Color, val dim: Color, val line: Color, val soft: Color, val money: Color, val food: Color, val move: Color)
-private val Light = Pal(false, Color.White, Color(0xFF141413), Color(0xFF62615D), Color(0xFFE6E5E1), Color(0xFFF4F3F0), Color(0xFF1D49F0), Color(0xFFCF3A1C), Color(0xFF00736A))
-private val Dark = Pal(true, Color(0xFF111110), Color(0xFFF4F3F0), Color(0xFFA5A39C), Color(0xFF2C2B29), Color(0xFF1D1C1B), Color(0xFF1A3CC4), Color(0xFFA92E15), Color(0xFF005C55))
+class Pal(val dark: Boolean, val bg: Color, val ink: Color, val dim: Color, val line: Color, val soft: Color, val money: Color, val food: Color, val move: Color, val time: Color)
+private val Light = Pal(false, Color.White, Color(0xFF141413), Color(0xFF62615D), Color(0xFFE6E5E1), Color(0xFFF4F3F0), Color(0xFF1D49F0), Color(0xFFCF3A1C), Color(0xFF00736A), Color(0xFF86286A))
+private val Dark = Pal(true, Color(0xFF111110), Color(0xFFF4F3F0), Color(0xFFA5A39C), Color(0xFF2C2B29), Color(0xFF1D1C1B), Color(0xFF1A3CC4), Color(0xFFA92E15), Color(0xFF005C55), Color(0xFF6C2056))
+val taskColors = listOf(Color(0xFFFF6A45), Color(0xFFF2B01E), Color(0xFF2FB784), Color(0xFF4C8DFF), Color(0xFFFF7FBF), Color(0xFFA98BFF), Color(0xFF25BFC4), Color(0xFFC99767))
+fun taskColor(id: String) = taskColors[(Store.task(id)?.color ?: 0).mod(8)]
 val LocalPal = staticCompositionLocalOf { Light }
 val pal: Pal @Composable @ReadOnlyComposable get() = LocalPal.current
 val Grotesk = FontFamily(Font(R.font.grotesk_400, FontWeight.Normal), Font(R.font.grotesk_500, FontWeight.Medium), Font(R.font.grotesk_600, FontWeight.SemiBold), Font(R.font.grotesk_700, FontWeight.Bold))

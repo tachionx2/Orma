@@ -69,6 +69,13 @@ object Alerts {
         nm(c).notify(9, NotificationCompat.Builder(c, "session").setSmallIcon(R.drawable.ic_mark).setContentTitle(name).setContentText(tr("Tocca per fermare", "Tap to stop")).setUsesChronometer(true).setWhen(start).setShowWhen(true).setOngoing(true).setCategory(Notification.CATEGORY_WORKOUT).setContentIntent(open(c)).build())
     }
 
+    /** While activities run, one silent notification shows them; without the permission they simply run anyway. */
+    fun timers(c: Context) {
+        val r = Store.running; if (r.isEmpty()) { nm(c).cancel(8); return }; if (!allowed(c)) return
+        nm(c).notify(8, NotificationCompat.Builder(c, "session").setSmallIcon(R.drawable.ic_mark).setContentTitle(r.sortedBy { it.t }.joinToString(", ") { Store.task(it.cat)?.name ?: "" }).setContentText(tr("Tempo in corso", "Timing")).setUsesChronometer(true).setWhen(r.minOf { it.t }).setShowWhen(true).setOngoing(true).setOnlyAlertOnce(true)
+            .setContentIntent(PendingIntent.getActivity(c, 8, Intent(c, MainActivity::class.java).setAction("com.tachionx.orma.TIME").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
+    }
+
     fun schedule(c: Context) {
         val s = Store.s; val w = WorkManager.getInstance(c)
         if (s.trackSteps || s.nSit || s.nEvening) w.enqueueUniquePeriodicWork("orma", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<Tick>(15, TimeUnit.MINUTES).build()) else w.cancelUniqueWork("orma")

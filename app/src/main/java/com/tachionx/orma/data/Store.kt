@@ -28,6 +28,8 @@ object Store {
     var cats: List<Category> = emptyList(); private set
     var learned: Map<String, String> = emptyMap(); private set
     var budgets: List<Pair<Long, Long>> = emptyList(); private set
+    var tasks: List<Task> = emptyList(); private set
+    private var names = TaskNames(emptyList())
     private var ledger: Ledger? = null
     private var ready = false
     val zone: ZoneId get() = ZoneId.systemDefault()
@@ -47,7 +49,7 @@ object Store {
 
     private fun load() {
         if (db.categories().isEmpty()) db.tx { Cats.seed.forEachIndexed { i, x -> db.put(Category(x.id, "", x.icon, x.fixed, i)) } }
-        cats = db.categories(); learned = db.learned(); entries = db.entries(); steps = db.steps(); budgets = db.budgets()
+        cats = db.categories(); learned = db.learned(); entries = db.entries(); steps = db.steps(); budgets = db.budgets(); setTasks()
         foods.setCustom(db.foods().map { asFood(it) })
         val u = entries.mapNotNull { e -> e.food.takeIf { it.startsWith("u:") && foods[it] == null } }.toSet()
         if (u.isNotEmpty()) usda().forEach { if (it.key in u) foods.remember(it) }
@@ -82,11 +84,36 @@ object Store {
     fun parse(text: String): Parsed {
         val names = HashMap<String, String>()
         cats.forEach { c -> if (c.name.isNotEmpty()) Txt.norm(c.name).split(' ').filter { it.length > 3 }.forEach { names.putIfAbsent(it, c.id) } }
-        val r = parser.parse(text, s.lang, today(), s.me.w, names + learned)
-        val now = System.currentTimeMillis(); val t = if (r.dayOffset == 0) now else Instant.ofEpochMilli(now).atZone(zone).plusDays(r.dayOffset.toLong()).toInstant().toEpochMilli()
+        val z = java.time.LocalTime.now(zone); val r = parser.parse(text, s.lang, today(), s.me.w, names + learned, this.names, z.hour * 60 + z.minute)
+        val now = System.currentTimeMillis(); val day = today().plusDays(r.dayOffset.toLong()); val t = if (r.dayOffset == 0) now else Instant.ofEpochMilli(now).atZone(zone).plusDays(r.dayOffset.toLong()).toInstant().toEpochMilli()
         val known = cats.map { it.id }.toSet()
-        return Parsed(r.items.map { it.copy(t = t, cat = if (it.kind == Entry.MONEY && it.amount < 0 && it.cat !in known) (if ("altro" in known) "altro" else cats.first().id) else it.cat) }, r.unknown, r.dayOffset)
+        return Parsed(r.items.map { if (it.kind == Entry.TIME) span(it.cat, day, (it.t - 1).toInt(), it.minutes, now) else if (it.t > 0) it.copy(t = minute(day, (it.t - 1).toInt())) else it.copy(t = t, cat = if (it.kind == Entry.MONEY && it.amount < 0 && it.cat !in known) (if ("altro" in known) "altro" else cats.first().id) else it.cat) }, r.unknown, r.dayOffset, r.start, r.stop, r.startSport, r.newTask, r.at)
     }
+
+    /* ---- time ---- */
+    private fun setTasks() { tasks = db.tasks(); names = TaskNames(tasks) }
+    fun minute(d: LocalDate, m: Int) = d.atStartOfDay().plusMinutes(m.toLong()).atZone(zone).toInstant().toEpochMilli()
+    /** Without a start: today it ends now, on another day it starts at nine. */
+    fun span(task: String, d: LocalDate, start: Int, minutes: Int, now: Long): Entry {
+        val a = if (start >= 0) minute(d, start) else if (d == today()) now - minutes * 60000L else minute(d, 540)
+        return Entry(kind = Entry.TIME, cat = task, t = a, end = a + minutes * 60000L)
+    }
+    fun task(id: String) = tasks.firstOrNull { it.id == id }
+    fun addTask(name: String): Task {
+        val n = name.trim().replace(Regex("\\s+"), " ").take(40); tasks.firstOrNull { Txt.norm(it.name) == Txt.norm(n) }?.let { if (it.hidden) putTask(it.copy(hidden = false)); return task(it.id)!! }
+        val t = Task("t" + System.currentTimeMillis() + tasks.size, n, (0..7).minByOrNull { c -> tasks.count { !it.hidden && it.color == c } } ?: 0, (tasks.maxOfOrNull { it.sort } ?: 0) + 1); putTask(t); return t
+    }
+    fun putTask(t: Task) { db.put(t); setTasks(); touch() }
+    fun deleteTask(id: String) { db.tx { db.deleteTask(id) }; entries = entries.filter { it.kind != Entry.TIME || it.cat != id }; setTasks(); touch() }
+    val running: List<Entry> get() = entries.filter { it.kind == Entry.TIME && it.end == 0L }
+    /** Several activities can run together, but each one only once. */
+    fun startTask(id: String, at: Long = System.currentTimeMillis()) { if (running.none { it.cat == id }) add(listOf(Entry(kind = Entry.TIME, cat = id, t = minOf(at, System.currentTimeMillis())))) }
+    /** Returns what was saved; a tap undone within three seconds leaves no trace. */
+    fun stopTask(id: String, at: Long = System.currentTimeMillis()): Entry? { val e = running.firstOrNull { it.cat == id } ?: return null; val end = if (at > e.t) at else System.currentTimeMillis()
+        if (end - e.t < 3000) { remove(listOf(e.id)); return null }; val n = e.copy(end = end); update(n); return n }
+    private var seen: LocalDate? = null
+    /** Screens left open over midnight move on to the new day. */
+    fun newDay() { val d = today(); if (seen != null && seen != d) touch(); seen = d }
     fun learn(note: String, cat: String) { Txt.norm(note).split(' ').filter { it.length > 3 && !it[0].isDigit() }.forEach { db.learn(it, cat) }; learned = db.learned() }
 
     fun putCat(c: Category) { db.put(c); cats = db.categories(); touch() }
@@ -116,7 +143,8 @@ object Store {
     /* ---- backup ---- */
     fun backup(): String = JSONObject().apply {
         put("app", "orma"); put("version", 1); put("settings", s.json())
-        put("entries", JSONArray(entries.map { e -> JSONArray(listOf(e.kind, e.t, e.amount, e.cat, e.note, e.food, e.grams, e.act, e.minutes, e.km, e.kcal, e.steps, e.kg)) }))
+        put("entries", JSONArray(entries.map { e -> JSONArray(listOf(e.kind, e.t, e.amount, e.cat, e.note, e.food, e.grams, e.act, e.minutes, e.km, e.kcal, e.steps, e.kg, e.end)) }))
+        put("tasks", JSONArray(tasks.map { JSONArray(listOf(it.id, it.name, it.color, it.sort, it.hidden)) }))
         put("categories", JSONArray(cats.map { JSONArray(listOf(it.id, it.name, it.icon, it.fixed, it.sort)) }))
         put("learned", JSONObject(learned)); put("budgets", JSONArray(budgets.map { JSONArray(listOf(it.first, it.second)) }))
         put("foods", JSONArray(db.foods().map { JSONArray(listOf(it.id, it.name, it.portion, it.v)) }))
@@ -129,7 +157,8 @@ object Store {
         fun rows(k: String): List<JSONArray> = j.getJSONArray(k).let { a -> (0 until a.length()).map { a.getJSONArray(it) } }
         db.tx {
             db.wipe()
-            rows("entries").forEach { a -> db.put(Entry(0, a.getString(0), a.getLong(1), a.getLong(2), a.getString(3), a.getString(4), a.getString(5), a.getDouble(6), a.getString(7), a.getInt(8), a.getDouble(9), a.getInt(10), a.getInt(11), a.getDouble(12))) }
+            rows("entries").forEach { a -> db.put(Entry(0, a.getString(0), a.getLong(1), a.getLong(2), a.getString(3), a.getString(4), a.getString(5), a.getDouble(6), a.getString(7), a.getInt(8), a.getDouble(9), a.getInt(10), a.getInt(11), a.getDouble(12), "", a.optLong(13))) }
+            if (j.has("tasks")) rows("tasks").forEach { a -> db.put(Task(a.getString(0), a.getString(1), a.getInt(2), a.getInt(3), a.getBoolean(4))) }
             rows("categories").forEach { a -> db.put(Category(a.getString(0), a.getString(1), a.getString(2), a.getBoolean(3), a.getInt(4))) }
             j.getJSONObject("learned").let { l -> l.keys().forEach { db.learn(it, l.getString(it)) } }
             rows("budgets").forEach { a -> db.putBudget(a.getLong(0), a.getLong(1)) }

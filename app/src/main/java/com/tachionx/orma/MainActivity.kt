@@ -64,11 +64,13 @@ import java.io.File
 import java.time.LocalDate
 
 const val VOICE = "com.tachionx.orma.VOICE"
+const val TIME = "com.tachionx.orma.TIME"
 
 class MainActivity : ComponentActivity() {
     private var wantVoice by mutableStateOf(false)
     private var said by mutableStateOf("")
     var shown by mutableStateOf("")
+    var toTime by mutableStateOf(false)
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Store.init(this); Alerts.channels(this); take(intent)
@@ -81,10 +83,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); take(i) }
     private fun take(i: Intent?) {
         if (i?.action == VOICE) { wantVoice = true; i.action = Intent.ACTION_MAIN }
+        if (i?.action == TIME) { toTime = true; i.action = Intent.ACTION_MAIN }
         // test builds only: sample data and a sentence can be passed in from outside
         if (BuildConfig.PROBE) { if (i?.hasExtra("demo") == true) Demo.fill(i.getStringExtra("demo") ?: "it"); i?.getStringExtra("say")?.let { said = it }; i?.getStringExtra("photo")?.let { shown = it }; if (i?.hasExtra("probe") == true) lifecycleScope.launch { Demo.probe(this@MainActivity) } }
     }
-    override fun onResume() { super.onResume(); Steps.start(this); lifecycleScope.launch { Steps.subscribe(this@MainActivity); while (true) { Steps.sync(this@MainActivity); delay(60000) } }.also { job = it }; Alerts.schedule(this) }
+    override fun onResume() { super.onResume(); Steps.start(this); lifecycleScope.launch { Steps.subscribe(this@MainActivity); while (true) { Store.newDay(); Steps.sync(this@MainActivity); delay(60000) } }.also { job = it }; Alerts.schedule(this); Alerts.timers(this) }
     private var job: kotlinx.coroutines.Job? = null
     override fun onPause() { super.onPause(); job?.cancel(); Steps.stop(this); Widget.refresh(this) }
 }
@@ -93,7 +96,7 @@ class MainActivity : ComponentActivity() {
     Canvas(m) { val u = size.width / 48; drawRoundRect(ink, cornerRadius = CornerRadius(13 * u)); fun leg(x: Float, y: Float, c: Color) = rotate(14f, Offset((x + 5.5f) * u, (y + 10) * u)) { drawRoundRect(c, Offset(x * u, y * u), Size(11 * u, 20 * u), CornerRadius(5.5f * u)) }
         leg(11f, 19f, bg); leg(26f, 9f, Color(0xFFFF6A45)) } }
 
-private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList(), val fresh: Boolean = true, val note: String = "")
+private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList(), val fresh: Boolean = true, val note: String = "", val create: NewTask? = null, val day: Int = 0)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun App(act: MainActivity, wantVoice: Boolean, voiceTaken: () -> Unit, said: String, saidTaken: () -> Unit) {
@@ -102,8 +105,20 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
     var pick by remember { mutableStateOf<Triple<String, List<String>, String>?>(null) }; var ask by remember { mutableStateOf<Pair<Entry, String>?>(null) }; var cam by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }
     fun toast(s: String) = Toast.makeText(act, s, Toast.LENGTH_LONG).show()
 
-    fun add(l: List<Entry>, unk: List<String> = emptyList(), note: String = "") { val r = Store.add(l); card = Shown(r.map { it.id }, unk, true, note); Alerts.check(act, r.map { it.kind }.toSet()); Widget.refresh(act) }
-    fun submit(s: String) { if (s.isBlank()) return; val r = Store.parse(s); fm.clearFocus(); q = ""; add(r.items, r.unknown.ifEmpty { if (r.items.isEmpty()) listOf(s) else emptyList() }) }
+    fun add(l: List<Entry>, unk: List<String> = emptyList(), note: String = "", create: NewTask? = null, day: Int = 0) { val r = Store.add(l); card = Shown(r.map { it.id }, unk, true, note, create, day); Alerts.check(act, r.map { it.kind }.toSet()); Widget.refresh(act) }
+    var begin by remember { mutableStateOf<String?>(null) }; var halt by remember { mutableStateOf(false) }
+    fun name(id: String) = Store.task(id)?.name ?: ""
+    fun startTask(id: String, at: Int = -1) { Store.startTask(id, if (at >= 0) Store.minute(Store.today(), at) else System.currentTimeMillis()); Alerts.timers(act) }
+    fun stopTask(id: String, at: Int = -1) { Store.stopTask(id, if (at >= 0) Store.minute(Store.today(), at) else System.currentTimeMillis()); Alerts.timers(act) }
+    fun submit(s: String) {
+        if (s.isBlank()) return; val r = Store.parse(s); fm.clearFocus(); q = ""
+        r.startSport?.let { begin = it; nav.go(3); return }
+        r.stop?.let { ids -> val l = ids.ifEmpty { Store.running.map { it.cat } }.filter { i -> Store.running.any { it.cat == i } }; l.forEach { stopTask(it, r.at) }; if (ids.isEmpty() && Store.s.runStart > 0) halt = true
+            toast(if (l.isNotEmpty()) tr("Fermato: ", "Stopped: ") + l.joinToString(", ") { name(it) } else if (halt) tr("Sessione fermata.", "Session stopped.") else tr("Non c’era nulla in corso.", "Nothing was running.")); if (l.isNotEmpty()) nav.go(4); return }
+        if (r.start.isNotEmpty()) { r.start.forEach { startTask(it, r.at) }; toast(tr("In corso: ", "Running: ") + r.start.joinToString(", ") { name(it) }); if (r.items.isEmpty()) { nav.go(4); return } }
+        add(r.items, r.unknown.ifEmpty { if (r.items.isEmpty() && r.newTask == null) listOf(s) else emptyList() }, create = r.newTask, day = r.dayOffset)
+    }
+    LaunchedEffect(act.toTime) { if (act.toTime) { nav.go(4); act.toTime = false } }
     val voice = remember { Voice(act) { submit(it) } }; DisposableEffect(Unit) { onDispose { voice.destroy() } }
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) voice.start(Store.s.lang) else toast(tr("Senza microfono puoi scrivere la stessa frase.", "Without the microphone you can type the same sentence.")) }
     fun speak() { fm.clearFocus(); if (!voice.available) toast(tr("Su questo telefono manca il riconoscimento vocale: usa il microfono della tastiera.", "This phone has no speech recognition: use the keyboard’s microphone.")) else if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voice.start(Store.s.lang) else mic.launch(Manifest.permission.RECORD_AUDIO) }
@@ -145,39 +160,42 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
         Store.set(s.copy(runAct = "", runStart = 0, runSteps = 0)); Alerts.session(act, null, 0)
         add(listOf(Entry(kind = Entry.SPORT, t = now, act = s.runAct, minutes = min, km = km, steps = walked, kcal = Math.round(Body.sport(s.runAct, min.toDouble(), km, s.me.w)).toInt())), note = if (km > 0) tr("La distanza è stimata dai passi: correggila se la conosci.", "Distance is estimated from steps: correct it if you know it.") else "") }
 
+    LaunchedEffect(begin) { begin?.let { if (Store.s.runStart == 0L) start(it); begin = null } }; LaunchedEffect(halt) { if (halt) { halt = false; stop() } }
+
     if (!Store.s.setUp) { Welcome(actions) { Store.set(Store.s.copy(setUp = true)) }; return }
     if (settings) { SettingsPage(actions) { settings = false }; Restore(incoming, { incoming = null }, { s -> toast(s) }); return }
     BackHandler(nav.tab != 0) { nav.go(0) }
 
     Column(Modifier.fillMaxSize().background(pal.bg).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Mark(Modifier.size(28.dp)); T(listOf("Orma", tr("Soldi", "Money"), tr("Cibo", "Food"), tr("Movimento", "Movement"))[nav.tab], Modifier.weight(1f), 20, FontWeight.Bold); IconBtn(Icons.Filled.Tune, tr("Impostazioni", "Settings")) { settings = true } }
+        Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Mark(Modifier.size(28.dp)); T(listOf("Orma", tr("Soldi", "Money"), tr("Cibo", "Food"), tr("Movimento", "Movement"), tr("Tempo", "Time"))[nav.tab], Modifier.weight(1f), 20, FontWeight.Bold); IconBtn(Icons.Filled.Tune, tr("Impostazioni", "Settings")) { settings = true } }
         Box(Modifier.weight(1f)) {
+            fun save(time: Boolean, isPdf: Boolean, a: LocalDate, b: LocalDate, t: String) { val r = Report(t, a, b, time); write = { o -> if (isPdf) r.pdf(o) else r.xlsx(o) }; val n = "Orma ${if (time) tr("tempo ", "time ") else ""}$t".replace("–", "-"); if (isPdf) pdf.launch("$n.pdf") else xls.launch("$n.xlsx") }
             val open = { ids: List<Long> -> card = Shown(ids, fresh = false) }
-            key(nav.tab) { when (nav.tab) { 0 -> Today(nav, open); 1 -> Money(nav, open) { isPdf, a: LocalDate, b: LocalDate, t -> val r = Report(t, a, b); write = { o -> if (isPdf) r.pdf(o) else r.xlsx(o) }; val n = "Orma $t".replace("–", "-"); if (isPdf) pdf.launch("$n.pdf") else xls.launch("$n.xlsx") }
-                2 -> Eat(nav, open); else -> Move(nav, open, { start(it) }, { stop() }, { steps(true) }) } }
+            key(nav.tab) { when (nav.tab) { 0 -> Today(nav, open); 1 -> Money(nav, open) { isPdf, a, b, t -> save(false, isPdf, a, b, t) }
+                2 -> Eat(nav, open); 3 -> Move(nav, open, { start(it) }, { stop() }, { steps(true) }); else -> TimeTab(nav, open, { startTask(it) }, { stopTask(it) }) { isPdf, a, b, t -> save(true, isPdf, a, b, t) } } }
         }
         /* one line understands everything */
         Column(Modifier.fillMaxWidth().background(pal.bg).navigationBarsPadding().imePadding()) {
             Rule()
-            val seen = remember(q, Store.rev) { if (q.isBlank()) "" else Store.parse(q).items.joinToString(", ") { brief(it) } }
+            val seen = remember(q, Store.rev) { if (q.isBlank()) "" else Store.parse(q).let { r -> (r.items.map { brief(it) } + r.start.map { tr("avvia ", "start ") + name(it) } + (r.stop?.map { tr("ferma ", "stop ") + name(it) } ?: emptyList()) + listOfNotNull(r.newTask?.name)).joinToString(", ") } }
             if (voice.listening || busy) Row(Modifier.fillMaxWidth().padding(20.dp, 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(if (busy) tr("Leggo la foto…", "Reading the photo…") else voice.partial.ifEmpty { tr("Ti ascolto…", "Listening…") }, size = 20, w = FontWeight.SemiBold); if (!busy) Dim(tr("Puoi dire più cose insieme", "You can say several things at once")) }; if (!busy) IconBtn(Icons.Filled.Close, tr("Annulla", "Cancel")) { voice.cancel() } }
             else if (seen.isNotEmpty()) Dim(seen, Modifier.padding(24.dp, 8.dp, 24.dp, 0.dp))
             else if (voice.error > 0) Dim(when (voice.error) { 1 -> tr("Non ho sentito nulla. Riprova.", "I heard nothing. Try again."); 3 -> tr("Serve la rete, oppure scarica l’italiano offline nelle impostazioni vocali di Google.", "Needs a connection, or download the offline language in Google’s voice settings."); else -> tr("Il riconoscimento vocale non è pronto: controlla che la lingua sia installata.", "Speech recognition isn’t ready: check that the language is installed.") }, Modifier.padding(24.dp, 8.dp, 24.dp, 0.dp))
             Row(Modifier.padding(12.dp, 10.dp, 12.dp, 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(28.dp)).background(pal.soft).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box { IconBtn(Icons.Filled.PhotoCamera, tr("Foto", "Photo"), tint = pal.dim) { cam = true }
+                Row(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(28.dp)).background(pal.soft).padding(start = if (nav.tab < 3) 4.dp else 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (nav.tab < 3) Box { IconBtn(Icons.Filled.PhotoCamera, tr("Foto", "Photo"), tint = pal.dim) { cam = true }
                         DropdownMenu(cam, { cam = false }) { fun item(rc: Boolean, g: Boolean) { cam = false; receipt = rc; if (g) gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) else { val (f, u) = Vision.newPhoto(act); file = f; runCatching { shoot.launch(u) }.onFailure { toast(tr("Nessuna fotocamera disponibile.", "No camera available.")) } } }
-                            DropdownMenuItem({ T(tr("Fotografa lo scontrino", "Photograph a receipt")) }, { item(true, false) }); DropdownMenuItem({ T(tr("Scontrino dalla galleria", "Receipt from gallery")) }, { item(true, true) }); DropdownMenuItem({ T(tr("Fotografa il piatto", "Photograph your plate")) }, { item(false, false) }); DropdownMenuItem({ T(tr("Piatto dalla galleria", "Plate from gallery")) }, { item(false, true) }) } }
-                    val hint = tr("12 € benzina, una mela…", "€12 petrol, an apple…")
+                            if (nav.tab != 2) { DropdownMenuItem({ T(tr("Fotografa lo scontrino", "Photograph a receipt")) }, { item(true, false) }); DropdownMenuItem({ T(tr("Scontrino dalla galleria", "Receipt from gallery")) }, { item(true, true) }) }; if (nav.tab != 1) { DropdownMenuItem({ T(tr("Fotografa il piatto", "Photograph your plate")) }, { item(false, false) }); DropdownMenuItem({ T(tr("Piatto dalla galleria", "Plate from gallery")) }, { item(false, true) }) } } }
+                    val hint = listOf(tr("12 € benzina, una mela…", "€12 petrol, an apple…"), tr("12 € benzina…", "€12 petrol…"), tr("una mela e un caffè…", "an apple and a coffee…"), tr("corso 30 minuti…", "ran 30 minutes…"), tr("lavoro dalle 9 alle 12…", "work from 9 to 12…"))[nav.tab]
                     BasicTextField(q, { q = it.take(400) }, Modifier.weight(1f).padding(end = 14.dp).semantics { contentDescription = hint }, singleLine = true, textStyle = LocalTextStyle.current.copy(color = pal.ink), cursorBrush = SolidColor(pal.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { submit(q) }), decorationBox = { f -> Box(contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) T(hint, c = pal.dim, lines = 1); f() } })
                 }
                 val on = voice.listening
                 Box(Modifier.size(56.dp).scale(if (on) 1f + voice.level * .16f else 1f).clip(CircleShape).background(if (on) pal.food else pal.ink).clickable(role = Role.Button) { if (q.isNotBlank()) submit(q) else if (on) voice.stop() else speak() }, Alignment.Center) { Icon(if (q.isNotBlank()) Icons.Filled.ArrowUpward else if (on) Icons.Filled.Stop else Icons.Filled.Mic, if (q.isNotBlank()) tr("Registra", "Log it") else tr("Parla", "Speak"), Modifier.size(26.dp), if (on) Color.White else pal.bg) }
             }
-            if (WindowInsets.isImeVisible) Spacer(Modifier.height(6.dp)) else Row(Modifier.fillMaxWidth()) { listOf(Icons.Filled.Today to tr("Oggi", "Today"), Icons.Filled.AccountBalanceWallet to tr("Soldi", "Money"), Icons.Filled.Restaurant to tr("Cibo", "Food"), Icons.AutoMirrored.Filled.DirectionsRun to tr("Movimento", "Movement")).forEachIndexed { i, (ic, l) -> val s = nav.tab == i; Column(Modifier.weight(1f).clickable(role = Role.Tab) { nav.go(i) }.semantics { selected = s }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(ic, null, Modifier.size(24.dp), if (s) pal.ink else pal.dim); T(l, size = if (tight) 11 else 13, w = if (s) FontWeight.SemiBold else FontWeight.Normal, c = if (s) pal.ink else pal.dim, lines = 1, align = TextAlign.Center) } } }
+            if (WindowInsets.isImeVisible) Spacer(Modifier.height(6.dp)) else Row(Modifier.fillMaxWidth()) { listOf(Icons.Filled.Today to tr("Oggi", "Today"), Icons.Filled.AccountBalanceWallet to tr("Soldi", "Money"), Icons.Filled.Restaurant to tr("Cibo", "Food"), Icons.AutoMirrored.Filled.DirectionsRun to tr("Movimento", "Movement"), Icons.Filled.Timer to tr("Tempo", "Time")).forEachIndexed { i, (ic, l) -> val s = nav.tab == i; Column(Modifier.weight(1f).clickable(role = Role.Tab) { nav.go(i) }.semantics { selected = s }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(56.dp, 30.dp).clip(RoundedCornerShape(15.dp)).background(if (s) listOf(pal.ink, pal.money, pal.food, pal.move, pal.time)[i] else Color.Transparent), Alignment.Center) { Icon(ic, null, Modifier.size(22.dp), if (!s) pal.dim else if (i == 0) pal.bg else Color.White) }; T(l, size = if (tight) 10 else 12, w = if (s) FontWeight.SemiBold else FontWeight.Normal, c = if (s) pal.ink else pal.dim, lines = 1, align = TextAlign.Center) } } }
         }
     }
-    card?.let { c -> key(c) { Card(c.ids, c.unknown, c.fresh, c.note, { card = null; ask = it to "" }, { w -> pick = Triple(w, emptyList(), "") }) { card = null; Widget.refresh(act) } } }
+    card?.let { c -> key(c) { Card(c.ids, c.unknown, c.fresh, c.note, { card = null; ask = it to "" }, { w -> pick = Triple(w, emptyList(), "") }, c.create, { n -> val t = Store.addTask(n.name); if (n.run) { card = null; startTask(t.id, n.start); nav.go(4) } else add(listOf(Store.span(t.id, Store.today().plusDays(c.day.toLong()), n.start, n.minutes, System.currentTimeMillis()))) }) { card = null; Alerts.timers(act); Widget.refresh(act) } } }
     ask?.let { (e, n) -> Ask(e, n, { x -> ask = null; add(listOf(x)) }) { ask = null; if (e.photo.isNotEmpty()) File(e.photo).delete() } }
     pick?.let { p -> Picker(p.first, p.second, p.third, { f -> pick = null; card = null; add(listOf(Entry(kind = Entry.FOOD, t = System.currentTimeMillis(), food = f.key, grams = f.portion))) }) { pick = null } }
 }
@@ -187,4 +205,4 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
     AlertDialog(close, { TextButton({ val ok = runCatching { Store.restore(text) }.isSuccess; close(); say(if (ok) tr("Dati ripristinati.", "Data restored.") else tr("Questo file non è una copia di Orma. Non ho cambiato nulla.", "This file isn’t an Orma copy. Nothing was changed.")) }) { T(tr("Sostituisci", "Replace"), w = FontWeight.SemiBold) } }, dismissButton = { TextButton(close) { T(tr("Annulla", "Cancel")) } }, title = { T(tr("Ripristinare la copia?", "Restore this copy?"), size = 20, w = FontWeight.Bold) }, text = { T(tr("I dati attuali verranno sostituiti da quelli del file.", "Your current data will be replaced by the file’s.")) }, containerColor = pal.bg)
 }
 
-private fun brief(e: Entry) = when (e.kind) { Entry.MONEY -> (if (e.amount > 0) "+" else "") + Fmt.eur(e.amount) + " " + Store.catName(e.cat); Entry.FOOD -> (Store.foods[e.food]?.name(Store.s.lang) ?: "") + " ${Fmt.n(e.grams)} g"; Entry.SPORT -> (Body.act(e.act)?.name(Store.s.lang) ?: "") + " ${e.minutes} min"; Entry.STEPS -> Fmt.n(e.steps.toDouble()) + tr(" passi", " steps"); else -> Fmt.n(e.kg, 1) + " kg" }
+private fun brief(e: Entry) = when (e.kind) { Entry.MONEY -> (if (e.amount > 0) "+" else "") + Fmt.eur(e.amount) + " " + Store.catName(e.cat); Entry.FOOD -> (Store.foods[e.food]?.name(Store.s.lang) ?: "") + " ${Fmt.n(e.grams)} g"; Entry.SPORT -> (Body.act(e.act)?.name(Store.s.lang) ?: "") + " ${e.minutes} min"; Entry.STEPS -> Fmt.n(e.steps.toDouble()) + tr(" passi", " steps"); Entry.TIME -> (Store.task(e.cat)?.name ?: "") + " " + Fmt.hour(e.t) + "–" + Fmt.hour(e.end); else -> Fmt.n(e.kg, 1) + " kg" }
