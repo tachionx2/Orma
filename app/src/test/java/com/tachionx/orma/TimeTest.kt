@@ -41,7 +41,8 @@ class TimeTest {
         "start work" to "start w", "stop everything" to "stop all", "on December 15 I worked 6 hours" to "w 360; day -8", "work from quarter past 9 to noon" to "w 9:15+165")
 
     @Test fun totalsAcrossMidnightAndInParallel() {
-        val z = ZoneId.of("Europe/Rome"); fun t(d: Int, h: Int, m: Int = 0) = LocalDate.of(2026, 12, d).atTime(h, m).atZone(z).toInstant().toEpochMilli(); val h = 3600000L
+        val z = ZoneId.of("Europe/Rome"); fun t(d: Int, h: Int, m: Int = 0) = LocalDate.of(2026, 12, d).atTime(h, m).atZone(z).toInstant().toEpochMilli()
+        val h = 3600000L
         val l = listOf(Entry(kind = Entry.TIME, cat = "w", t = t(22, 22), end = t(23, 2)), Entry(kind = Entry.TIME, cat = "m", t = t(23, 1), end = t(23, 3)), Entry(kind = Entry.TIME, cat = "w", t = t(23, 10)))
         val s = TimeStats.spans(l, t(23, 11, 30)); val a = TimeStats.at(LocalDate.of(2026, 12, 22), z); val b = TimeStats.at(LocalDate.of(2026, 12, 23), z); val c = TimeStats.at(LocalDate.of(2026, 12, 24), z)
         assertEquals(2 * h, TimeStats.sum(s, a, b)); assertEquals(5 * h + h / 2, TimeStats.sum(s, b, c)); assertEquals(4 * h + h / 2, TimeStats.union(s, b, c)); assertEquals(6 * h + h / 2, TimeStats.union(s, a, c))
