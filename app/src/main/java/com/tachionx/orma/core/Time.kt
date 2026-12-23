@@ -96,18 +96,38 @@ object TimeTalk {
 
 /** Finds the user's activities in a sentence, also when they are said as a verb ("ho lavorato" for "Lavoro"). */
 class TaskNames(tasks: List<Task>) {
-    private val re = tasks.filter { !it.hidden }.mapNotNull { t ->
-        val w = Txt.norm(t.name).split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }; if (w.isEmpty()) return@mapNotNull null
-        val stem = w[0].replace(Regex("[aeiou]+$"), "")
-        val p = if (w.size == 1 && stem.length >= 4) "$stem(?:[aeiou]{0,2}|[ai]?(?:ato|ata|are|ando|ere|endo|ire|ito|ita|uto)|ing|ed|s)" else w.joinToString("[^a-z0-9]+")
-        Triple(t.id, p, w.joinToString(" ").length)
-        }.sortedByDescending { it.third }.map { it.first to Regex("\\b${it.second}\\b") }
+    private class Name(val id: String, val re: Regex, val len: Int, val multi: Boolean)
+    private val live = tasks.filter { !it.hidden }
+    private val names = live.mapNotNull { t ->
+        val w = words(t.name); if (w.isEmpty()) return@mapNotNull null
+        val stem = w[0].replace(END, "")
+        // long names: little words may be left out, and "clean room" may be heard as "cleanroom"
+        val p = if (w.size > 1) w.drop(1).fold(w[0]) { a, x -> a + if (x in SMALL) "(?:[^a-z0-9]+$x)?" else "[^a-z0-9]*$x" }
+            else if (stem.length >= 4) "$stem(?:[aeiou]{0,2}|[ai]?(?:ato|ata|are|ando|ere|endo|ire|ito|ita|uto)|ing|ed|s)" else w[0]
+        Name(t.id, Regex("\\b$p\\b"), w.joinToString(" ").length, w.size > 1)
+    }.sortedByDescending { it.len }
     private val exact = tasks.associate { it.id to Txt.norm(it.name) }
-    val any: Regex? = if (re.isEmpty()) null else Regex(re.joinToString("|") { "(?:${it.second.pattern})" })
+    private val sets = live.map { it.id to words(it.name).toSet() }
+    val any: Regex? = if (names.isEmpty()) null else Regex(names.joinToString("|") { "(?:${it.re.pattern})" })
+
     /** Ids in the order they are said, and the sentence without their names. The longest name wins. */
-    fun find(s: String): Pair<List<String>, String> { var x = s; var hit: List<Pair<Int, String>> = emptyList(); val sure = HashSet<String>()
-        for ((id, r) in re) { val m = r.find(x) ?: continue; hit = hit + (m.range.first to id); if (m.value == exact[id]) sure.add(id); x = x.replaceRange(m.range, " ".repeat(m.value.length)) }
+    fun find(s: String): Pair<List<String>, String> {
+        var x = s; var hit: List<Pair<Int, String>> = emptyList(); val sure = HashSet<String>()
+        for (n in names) { val m = n.re.find(x) ?: continue; hit = hit + (m.range.first to n.id); if (n.multi || m.value == exact[n.id]) sure.add(n.id); x = x.replaceRange(m.range, " ".repeat(m.value.length)) }
         // "ho lavorato al Progetto Orma" is about the project, not about "Lavoro"
         if (sure.isNotEmpty()) hit = hit.filter { it.second in sure }
-        return hit.sortedBy { it.first }.map { it.second } to x.trim() }
+        return hit.sortedBy { it.first }.map { it.second } to x.trim()
+    }
+
+    /** A short form of a long name ("training" for "Training in clean room"), only when a single activity fits. */
+    fun loose(s: String): String? {
+        val w = words(s).filter { it.length >= 3 && it !in SMALL }; if (w.isEmpty()) return null
+        return sets.filter { (_, set) -> w.all { it in set } }.singleOrNull()?.first
+    }
+
+    private companion object {
+        val END = Regex("[aeiou]+$"); val SPLIT = Regex("[^a-z0-9]+")
+        val SMALL = "in di a al alla allo ai alle da dal dalla del della dei delle il la lo le i gli e ed con per su the of and for at on to".split(' ').toSet()
+        fun words(s: String) = Txt.norm(s).split(SPLIT).filter { it.isNotEmpty() }
+    }
 }

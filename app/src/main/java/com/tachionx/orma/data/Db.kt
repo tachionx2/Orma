@@ -48,7 +48,7 @@ class Db(c: Context, name: String = "orma.db") : SQLiteOpenHelper(c, name, null,
     fun learn(w: String, c: String) { writableDatabase.execSQL("INSERT OR REPLACE INTO learned VALUES(?,?)", arrayOf<Any>(w, c)) }
 
     fun foods() = list("SELECT id,name,portion,v FROM foods") { CustomFood(it.getLong(0), it.getString(1), it.getDouble(2), it.getString(3)) }
-    fun putFood(f: CustomFood) { writableDatabase.execSQL("INSERT INTO foods(id,name,portion,v) VALUES(?,?,?,?)", arrayOf(if (f.id == 0L) null else f.id, f.name, f.portion, f.v)) }
+    fun putFood(f: CustomFood): Long = writableDatabase.insertOrThrow("foods", null, ContentValues().apply { if (f.id != 0L) put("id", f.id); put("name", f.name); put("portion", f.portion); put("v", f.v) })
 
     fun steps() = list("SELECT day,hour,n,fast FROM steps") { HourSteps(it.getLong(0), it.getInt(1), it.getInt(2), it.getInt(3)) }
     fun addSteps(s: HourSteps) {

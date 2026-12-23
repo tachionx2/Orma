@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.tachionx.orma.core.*
+import com.tachionx.orma.data.Backup
 import com.tachionx.orma.data.Demo
 import com.tachionx.orma.data.Report
 import com.tachionx.orma.data.Store
@@ -87,9 +88,9 @@ class MainActivity : ComponentActivity() {
         // test builds only: sample data and a sentence can be passed in from outside
         if (BuildConfig.PROBE) { if (i?.hasExtra("demo") == true) Demo.fill(i.getStringExtra("demo") ?: "it"); i?.getStringExtra("say")?.let { said = it }; i?.getStringExtra("photo")?.let { shown = it }; if (i?.hasExtra("probe") == true) lifecycleScope.launch { Demo.probe(this@MainActivity) } }
     }
-    override fun onResume() { super.onResume(); Steps.start(this); lifecycleScope.launch { Steps.subscribe(this@MainActivity); while (true) { Store.newDay(); Steps.sync(this@MainActivity); delay(60000) } }.also { job = it }; Alerts.schedule(this); Alerts.timers(this) }
+    override fun onResume() { super.onResume(); Steps.start(this); lifecycleScope.launch { Steps.subscribe(this@MainActivity); while (true) { Store.newDay(); Steps.sync(this@MainActivity); delay(60000) } }.also { job = it }; Alerts.schedule(this); Alerts.timers(this); Pocket.start(this) }
     private var job: kotlinx.coroutines.Job? = null
-    override fun onPause() { super.onPause(); job?.cancel(); Steps.stop(this); Widget.refresh(this) }
+    override fun onPause() { super.onPause(); job?.cancel(); Steps.stop(this); Pocket.stop(this); Widget.refresh(this) }
 }
 
 @Composable fun Mark(m: Modifier) { val ink = pal.ink; val bg = pal.bg
@@ -108,14 +109,29 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
     fun add(l: List<Entry>, unk: List<String> = emptyList(), note: String = "", create: NewTask? = null, day: Int = 0) { val r = Store.add(l); card = Shown(r.map { it.id }, unk, true, note, create, day); Alerts.check(act, r.map { it.kind }.toSet()); Widget.refresh(act) }
     var begin by remember { mutableStateOf<String?>(null) }; var halt by remember { mutableStateOf(false) }
     fun name(id: String) = Store.task(id)?.name ?: ""
-    fun startTask(id: String, at: Int = -1) { Store.startTask(id, if (at >= 0) Store.minute(Store.today(), at) else System.currentTimeMillis()); Alerts.timers(act) }
-    fun stopTask(id: String, at: Int = -1) { Store.stopTask(id, if (at >= 0) Store.minute(Store.today(), at) else System.currentTimeMillis()); Alerts.timers(act) }
+    /* timers: every start and stop can be taken back for a few seconds, and a stop taken back loses no time */
+    var undo by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    LaunchedEffect(undo) { if (undo != null) { delay(7000); undo = null } }
+    fun time(at: Int) = if (at >= 0) Store.minute(Store.today(), at) else System.currentTimeMillis()
+    fun startTasks(ids: List<String>, at: Int = -1) {
+        val l = ids.filter { i -> Store.running.none { it.cat == i } }; l.forEach { Store.startTask(it, time(at)) }; Alerts.timers(act); if (l.isEmpty()) return
+        undo = tr("Avviato: ", "Started: ") + l.joinToString(", ") { name(it) } to { Store.remove(Store.running.filter { it.cat in l }.map { it.id }); Alerts.timers(act) }
+    }
+    fun stopTasks(ids: List<String>, at: Int = -1): Boolean {
+        val was = Store.running.filter { it.cat in ids }; if (was.isEmpty()) return false; val done = was.mapNotNull { Store.stopTask(it.cat, time(at)) }; Alerts.timers(act)
+        undo = tr("Fermato: ", "Stopped: ") + was.joinToString(", ") { name(it.cat) } + (done.singleOrNull()?.let { ", " + Fmt.dur(it.end - it.t) } ?: "") to {
+            was.forEach { e -> if (Store.running.none { it.cat == e.cat }) { if (Store.entries.any { it.id == e.id }) Store.update(e) else Store.add(listOf(e.copy(id = 0))) } }; Alerts.timers(act) }
+        return true
+    }
+    /** A touch with the screen covered is a pocket, not a finger. */
+    fun touch(go: () -> Unit) { if (Store.s.pocket && Pocket.covered) toast(tr("Schermo coperto: tocco ignorato. Il blocco in tasca si spegne dalle Impostazioni.", "Screen covered: tap ignored. The pocket lock can be turned off in Settings.")) else go() }
     fun submit(s: String) {
         if (s.isBlank()) return; val r = Store.parse(s); fm.clearFocus(); q = ""
         r.startSport?.let { begin = it; nav.go(3); return }
-        r.stop?.let { ids -> val l = ids.ifEmpty { Store.running.map { it.cat } }.filter { i -> Store.running.any { it.cat == i } }; l.forEach { stopTask(it, r.at) }; if (ids.isEmpty() && Store.s.runStart > 0) halt = true
-            toast(if (l.isNotEmpty()) tr("Fermato: ", "Stopped: ") + l.joinToString(", ") { name(it) } else if (halt) tr("Sessione fermata.", "Session stopped.") else tr("Non c’era nulla in corso.", "Nothing was running.")); if (l.isNotEmpty()) nav.go(4); return }
-        if (r.start.isNotEmpty()) { r.start.forEach { startTask(it, r.at) }; toast(tr("In corso: ", "Running: ") + r.start.joinToString(", ") { name(it) }); if (r.items.isEmpty()) { nav.go(4); return } }
+        if (r.stopSport) { if (Store.s.runStart > 0) halt = true else toast(tr("Non c’era nessuna sessione in corso.", "No session was running.")); return }
+        r.stop?.let { ids -> val any = stopTasks(ids.ifEmpty { Store.running.map { it.cat } }, r.at); val session = ids.isEmpty() && Store.s.runStart > 0; if (session) halt = true
+            if (any) nav.go(4) else if (!session) toast(if (ids.isEmpty()) tr("Non c’era nulla in corso.", "Nothing was running.") else name(ids[0]) + tr(" non era in corso.", " wasn’t running.")); return }
+        if (r.start.isNotEmpty()) { val already = r.start.filter { i -> Store.running.any { it.cat == i } }; startTasks(r.start, r.at); if (already.size == r.start.size) toast(name(already[0]) + tr(" è già in corso.", " is already running.")); if (r.items.isEmpty()) { nav.go(4); return } }
         add(r.items, r.unknown.ifEmpty { if (r.items.isEmpty() && r.newTask == null) listOf(s) else emptyList() }, create = r.newTask, day = r.dayOffset)
     }
     LaunchedEffect(act.toTime) { if (act.toTime) { nav.go(4); act.toTime = false } }
@@ -145,14 +161,18 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
     fun steps(on: Boolean) { if (on) { if (Build.VERSION.SDK_INT >= 29) walk.launch(Manifest.permission.ACTIVITY_RECOGNITION) else { Store.set(Store.s.copy(trackSteps = true)); Steps.start(act); scope.launch { Steps.subscribe(act) } } } else { Store.set(Store.s.copy(trackSteps = false)); Steps.stop(act); Alerts.schedule(act); scope.launch { Steps.unsubscribe(act) } } }
     var after by remember { mutableStateOf<(() -> Unit)?>(null) }
     val bell = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) after?.invoke() else toast(tr("Le notifiche sono bloccate nelle impostazioni del telefono.", "Notifications are blocked in the phone’s settings.")); after = null }
-    var write by remember { mutableStateOf<((java.io.OutputStream) -> Unit)?>(null) }
-    fun out(u: Uri?) { val w = write; write = null; if (u == null || w == null) return; scope.launch { val ok = withContext(Dispatchers.IO) { runCatching { act.contentResolver.openOutputStream(u)!!.use(w) }.isSuccess }; toast(if (ok) tr("File salvato.", "File saved.") else tr("Non sono riuscito a salvare il file.", "I couldn’t save the file.")) } }
+    var write by remember { mutableStateOf<((java.io.OutputStream) -> Unit)?>(null) }; var copying by remember { mutableStateOf(false) }
+    fun out(u: Uri?) { val w = write; val copy = copying; write = null; copying = false; if (u == null || w == null) return; scope.launch { val ok = withContext(Dispatchers.IO) { runCatching { act.contentResolver.openOutputStream(u)!!.use(w) }.isSuccess }; if (ok && copy) Store.set(Store.s.copy(lastBackup = System.currentTimeMillis())); toast(if (ok) tr("File salvato.", "File saved.") else tr("Non sono riuscito a salvare il file.", "I couldn’t save the file.")) } }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { out(it) }
     val xls = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { out(it) }
-    val json = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { out(it) }
-    var incoming by remember { mutableStateOf<String?>(null) }
-    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) scope.launch { incoming = withContext(Dispatchers.IO) { runCatching { act.contentResolver.openInputStream(u)!!.bufferedReader().readText() }.getOrNull() } ?: "" } }
-    val actions = Actions({ steps(it) }, { go -> if (Alerts.allowed(act)) go() else { after = go; bell.launch("android.permission.POST_NOTIFICATIONS") } }, { val t = Store.backup(); write = { it.write(t.toByteArray()) }; json.launch("Orma ${Store.today()}.json") }, { load.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }, { runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://paypal.me/tachionx"))) } })
+    val zip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { out(it) }
+    var incoming by remember { mutableStateOf<Backup.Loaded?>(null) }
+    fun saveCopy() { val t = Store.backup(); val ph = Store.photoFiles(); write = { Backup.write(it, t, ph) }; copying = true; zip.launch("Orma ${Store.today()}.zip") }
+    fun save(what: String, isPdf: Boolean, a: LocalDate, b: LocalDate, t: String) { val r = Report(t, a, b, what); write = { o -> if (isPdf) r.pdf(o) else r.xlsx(o) }
+        val n = ("Orma " + mapOf(Report.MONEY to tr("soldi", "money"), Report.FOOD to tr("cibo", "food"), Report.MOVE to tr("movimento", "movement"), Report.TIME to tr("tempo", "time"), Report.ALL to tr("completo", "full")).getValue(what) + " $t").replace("–", "-").replace("/", "-"); if (isPdf) pdf.launch("$n.pdf") else xls.launch("$n.xlsx") }
+    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) scope.launch { val l = withContext(Dispatchers.IO) { runCatching { act.contentResolver.openInputStream(u)!!.use { Backup.read(it, File(act.cacheDir, "restore")) } }.getOrNull() }; if (l != null && Store.peek(l.json) != null) incoming = l else toast(tr("Questo file non è una copia di Orma.", "This file isn’t an Orma copy.")) } }
+    val actions = Actions({ steps(it) }, { go -> if (Alerts.allowed(act)) go() else { after = go; bell.launch("android.permission.POST_NOTIFICATIONS") } }, { saveCopy() }, { load.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/json", "application/octet-stream", "text/*")) }, { runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://paypal.me/tachionx"))) } },
+        { isPdf -> val d0 = Store.entries.lastOrNull()?.let { Store.ledger().dateOf(it.t) } ?: Store.today(); save(Report.ALL, isPdf, d0, Store.today().plusDays(1), tr("tutto", "everything")) })
 
     fun start(id: String) { Store.set(Store.s.copy(runAct = id, runStart = System.currentTimeMillis(), runSteps = Steps.total())); val go = { Alerts.session(act, Body.act(id)!!.name(Store.s.lang), Store.s.runStart) }; if (Alerts.allowed(act)) go() else { after = go; bell.launch("android.permission.POST_NOTIFICATIONS") } }
     fun stop() { val s = Store.s; val now = System.currentTimeMillis(); val min = Math.round((now - s.runStart) / 60000.0).toInt().coerceIn(1, 1440); val walked = if (s.runSteps > 0) (Steps.total() - s.runSteps).coerceAtLeast(0) else 0
@@ -169,14 +189,15 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
     Column(Modifier.fillMaxSize().background(pal.bg).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Mark(Modifier.size(28.dp)); T(listOf("Orma", tr("Soldi", "Money"), tr("Cibo", "Food"), tr("Movimento", "Movement"), tr("Tempo", "Time"))[nav.tab], Modifier.weight(1f), 20, FontWeight.Bold); IconBtn(Icons.Filled.Tune, tr("Impostazioni", "Settings")) { settings = true } }
         Box(Modifier.weight(1f)) {
-            fun save(time: Boolean, isPdf: Boolean, a: LocalDate, b: LocalDate, t: String) { val r = Report(t, a, b, time); write = { o -> if (isPdf) r.pdf(o) else r.xlsx(o) }; val n = "Orma ${if (time) tr("tempo ", "time ") else ""}$t".replace("–", "-"); if (isPdf) pdf.launch("$n.pdf") else xls.launch("$n.xlsx") }
             val open = { ids: List<Long> -> card = Shown(ids, fresh = false) }
-            key(nav.tab) { when (nav.tab) { 0 -> Today(nav, open); 1 -> Money(nav, open) { isPdf, a, b, t -> save(false, isPdf, a, b, t) }
-                2 -> Eat(nav, open); 3 -> Move(nav, open, { start(it) }, { stop() }, { steps(true) }); else -> TimeTab(nav, open, { startTask(it) }, { stopTask(it) }) { isPdf, a, b, t -> save(true, isPdf, a, b, t) } } }
+            fun exp(what: String) = { all: Boolean, isPdf: Boolean, a: LocalDate, b: LocalDate, t: String -> save(if (all) Report.ALL else what, isPdf, a, b, t) }
+            key(nav.tab) { when (nav.tab) { 0 -> Today(nav, open) { saveCopy() }; 1 -> Money(nav, open, exp(Report.MONEY)); 2 -> Eat(nav, open, exp(Report.FOOD))
+                3 -> Move(nav, open, { touch { start(it) } }, { touch { stop() } }, { steps(true) }, exp(Report.MOVE)); else -> TimeTab(nav, open, { touch { startTasks(listOf(it)) } }, { touch { stopTasks(listOf(it)) } }, exp(Report.TIME)) } }
         }
         /* one line understands everything */
         Column(Modifier.fillMaxWidth().background(pal.bg).navigationBarsPadding().imePadding()) {
             Rule()
+            undo?.let { u -> Row(Modifier.fillMaxWidth().padding(20.dp, 8.dp, 12.dp, 0.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { T(u.first, Modifier.weight(1f), w = FontWeight.SemiBold, lines = 2); Btn(tr("Annulla", "Undo"), soft = true) { undo = null; u.second() } } }
             val seen = remember(q, Store.rev) { if (q.isBlank()) "" else Store.parse(q).let { r -> (r.items.map { brief(it) } + r.start.map { tr("avvia ", "start ") + name(it) } + (r.stop?.map { tr("ferma ", "stop ") + name(it) } ?: emptyList()) + listOfNotNull(r.newTask?.name)).joinToString(", ") } }
             if (voice.listening || busy) Row(Modifier.fillMaxWidth().padding(20.dp, 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(if (busy) tr("Leggo la foto…", "Reading the photo…") else voice.partial.ifEmpty { tr("Ti ascolto…", "Listening…") }, size = 20, w = FontWeight.SemiBold); if (!busy) Dim(tr("Puoi dire più cose insieme", "You can say several things at once")) }; if (!busy) IconBtn(Icons.Filled.Close, tr("Annulla", "Cancel")) { voice.cancel() } }
             else if (seen.isNotEmpty()) Dim(seen, Modifier.padding(24.dp, 8.dp, 24.dp, 0.dp))
@@ -195,14 +216,20 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
             if (WindowInsets.isImeVisible) Spacer(Modifier.height(6.dp)) else Row(Modifier.fillMaxWidth()) { listOf(Icons.Filled.Today to tr("Oggi", "Today"), Icons.Filled.AccountBalanceWallet to tr("Soldi", "Money"), Icons.Filled.Restaurant to tr("Cibo", "Food"), Icons.AutoMirrored.Filled.DirectionsRun to if (tight) tr("Moto", "Move") else tr("Movimento", "Movement"), Icons.Filled.Timer to tr("Tempo", "Time")).forEachIndexed { i, (ic, l) -> val s = nav.tab == i; Column(Modifier.weight(1f).clickable(role = Role.Tab) { nav.go(i) }.semantics { selected = s }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(56.dp, 30.dp).clip(RoundedCornerShape(15.dp)).background(if (s) listOf(pal.ink, pal.money, pal.food, pal.move, pal.time)[i] else Color.Transparent), Alignment.Center) { Icon(ic, null, Modifier.size(22.dp), if (!s) pal.dim else if (i == 0) pal.bg else Color.White) }; T(l, size = if (tight) 10 else 12, w = if (s) FontWeight.SemiBold else FontWeight.Normal, c = if (s) pal.ink else pal.dim, lines = 1, align = TextAlign.Center) } } }
         }
     }
-    card?.let { c -> key(c) { Card(c.ids, c.unknown, c.fresh, c.note, { card = null; ask = it to "" }, { w -> pick = Triple(w, emptyList(), "") }, c.create, { n -> val t = Store.addTask(n.name); if (n.run) { card = null; startTask(t.id, n.start); nav.go(4) } else add(listOf(Store.span(t.id, Store.today().plusDays(c.day.toLong()), n.start, n.minutes, System.currentTimeMillis()))) }) { card = null; Alerts.timers(act); Widget.refresh(act) } } }
+    card?.let { c -> key(c) { Card(c.ids, c.unknown, c.fresh, c.note, { card = null; ask = it to "" }, { w -> pick = Triple(w, emptyList(), "") }, c.create, { n -> val t = Store.addTask(n.name); if (n.run) { card = null; startTasks(listOf(t.id), n.start); nav.go(4) } else add(listOf(Store.span(t.id, Store.today().plusDays(c.day.toLong()), n.start, n.minutes, System.currentTimeMillis()))) }) { card = null; Alerts.timers(act); Widget.refresh(act) } } }
     ask?.let { (e, n) -> Ask(e, n, { x -> ask = null; add(listOf(x)) }) { ask = null; if (e.photo.isNotEmpty()) File(e.photo).delete() } }
     pick?.let { p -> Picker(p.first, p.second, p.third, { f -> pick = null; card = null; add(listOf(Entry(kind = Entry.FOOD, t = System.currentTimeMillis(), food = f.key, grams = f.portion))) }) { pick = null } }
 }
 
-@Composable private fun Restore(text: String?, close: () -> Unit, say: (String) -> Unit) {
-    if (text == null) return
-    AlertDialog(close, { TextButton({ val ok = runCatching { Store.restore(text) }.isSuccess; close(); say(if (ok) tr("Dati ripristinati.", "Data restored.") else tr("Questo file non è una copia di Orma. Non ho cambiato nulla.", "This file isn’t an Orma copy. Nothing was changed.")) }) { T(tr("Sostituisci", "Replace"), w = FontWeight.SemiBold) } }, dismissButton = { TextButton(close) { T(tr("Annulla", "Cancel")) } }, title = { T(tr("Ripristinare la copia?", "Restore this copy?"), size = 20, w = FontWeight.Bold) }, text = { T(tr("I dati attuali verranno sostituiti da quelli del file.", "Your current data will be replaced by the file’s.")) }, containerColor = pal.bg)
+/** Bringing a copy back: add what is missing, or replace everything. */
+@Composable private fun Restore(l: Backup.Loaded?, close: () -> Unit, say: (String) -> Unit) {
+    if (l == null) return; val info = remember(l) { Store.peek(l.json) } ?: return
+    fun go(merge: Boolean) { val n = runCatching { Store.restore(l.json, merge, l.photos) }.getOrNull(); close()
+        say(if (n == null) tr("Non sono riuscito a leggere la copia. Non ho cambiato nulla.", "I couldn’t read the copy. Nothing was changed.") else if (merge) tr("Aggiunte $n registrazioni che mancavano.", "Added $n entries that were missing.") else tr("Dati ripristinati: $n registrazioni.", "Data restored: $n entries.")) }
+    val day = if (info.first > 0) java.time.Instant.ofEpochMilli(info.first).atZone(Store.zone).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Fmt.loc)) else ""
+    AlertDialog(close, { Row { TextButton({ go(false) }) { T(tr("Sostituisci", "Replace")) }; TextButton({ go(true) }) { T(tr("Unisci", "Merge"), w = FontWeight.SemiBold) } } }, dismissButton = { TextButton(close) { T(tr("Annulla", "Cancel")) } },
+        title = { T(tr("Usare questa copia?", "Use this copy?"), size = 20, w = FontWeight.Bold) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { T((if (day.isEmpty()) "" else tr("Copia del $day, ", "Copy of $day, ")) + tr("${info.second} registrazioni.", "${info.second} entries.")); T(tr("Unisci aggiunge a questo telefono solo quello che manca.", "Merge adds to this phone only what is missing.")); T(tr("Sostituisci cancella i dati di questo telefono e mette quelli della copia.", "Replace deletes this phone’s data and puts the copy’s in its place.")) } }, containerColor = pal.bg)
 }
 
 private fun brief(e: Entry) = when (e.kind) { Entry.MONEY -> (if (e.amount > 0) "+" else "") + Fmt.eur(e.amount) + " " + Store.catName(e.cat); Entry.FOOD -> (Store.foods[e.food]?.name(Store.s.lang) ?: "") + " ${Fmt.n(e.grams)} g"; Entry.SPORT -> (Body.act(e.act)?.name(Store.s.lang) ?: "") + " ${e.minutes} min"; Entry.STEPS -> Fmt.n(e.steps.toDouble()) + tr(" passi", " steps"); Entry.TIME -> (Store.task(e.cat)?.name ?: "") + " " + Fmt.hour(e.t) + "–" + Fmt.hour(e.end); else -> Fmt.n(e.kg, 1) + " kg" }

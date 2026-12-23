@@ -87,7 +87,7 @@ object Store {
         val z = java.time.LocalTime.now(zone); val r = parser.parse(text, s.lang, today(), s.me.w, names + learned, this.names, z.hour * 60 + z.minute)
         val now = System.currentTimeMillis(); val day = today().plusDays(r.dayOffset.toLong()); val t = if (r.dayOffset == 0) now else Instant.ofEpochMilli(now).atZone(zone).plusDays(r.dayOffset.toLong()).toInstant().toEpochMilli()
         val known = cats.map { it.id }.toSet()
-        return Parsed(r.items.map { if (it.kind == Entry.TIME) span(it.cat, day, (it.t - 1).toInt(), it.minutes, now) else if (it.t > 0) it.copy(t = minute(day, (it.t - 1).toInt())) else it.copy(t = t, cat = if (it.kind == Entry.MONEY && it.amount < 0 && it.cat !in known) (if ("altro" in known) "altro" else cats.first().id) else it.cat) }, r.unknown, r.dayOffset, r.start, r.stop, r.startSport, r.newTask, r.at)
+        return Parsed(r.items.map { if (it.kind == Entry.TIME) span(it.cat, day, (it.t - 1).toInt(), it.minutes, now) else if (it.t > 0) it.copy(t = minute(day, (it.t - 1).toInt())) else it.copy(t = t, cat = if (it.kind == Entry.MONEY && it.amount < 0 && it.cat !in known) (if ("altro" in known) "altro" else cats.first().id) else it.cat) }, r.unknown, r.dayOffset, r.start, r.stop, r.startSport, r.stopSport, r.newTask, r.at)
     }
 
     /* ---- time ---- */
@@ -126,7 +126,7 @@ object Store {
     }
 
     fun addFood(name: String, portion: Double, v: DoubleArray): Food {
-        db.putFood(CustomFood(0, name.trim(), portion, v.joinToString(" "))); foods.setCustom(db.foods().map { asFood(it) }); touch(); return foods.custom.last()
+        val id = db.putFood(CustomFood(0, name.trim(), portion, v.joinToString(" "))); foods.setCustom(db.foods().map { asFood(it) }); touch(); return foods.custom.first { it.key == "c:$id" }
     }
     fun usda(): Sequence<Food> = ctx.assets.open("usda.tsv").bufferedReader().readLines().asSequence().filter { it.isNotBlank() }.map { FoodBook.usda(it) }
 
@@ -141,9 +141,11 @@ object Store {
     }
 
     /* ---- backup ---- */
+    private fun photoDir() = File(ctx.filesDir, "photos")
+    fun photoFiles(): List<File> = entries.filter { it.photo.isNotEmpty() }.map { File(it.photo) }
     fun backup(): String = JSONObject().apply {
-        put("app", "orma"); put("version", 1); put("settings", s.json())
-        put("entries", JSONArray(entries.map { e -> JSONArray(listOf(e.kind, e.t, e.amount, e.cat, e.note, e.food, e.grams, e.act, e.minutes, e.km, e.kcal, e.steps, e.kg, e.end)) }))
+        put("app", "orma"); put("version", 2); put("saved", System.currentTimeMillis()); put("settings", s.json())
+        put("entries", JSONArray(entries.map { e -> JSONArray(listOf(e.kind, e.t, e.amount, e.cat, e.note, e.food, e.grams, e.act, e.minutes, e.km, e.kcal, e.steps, e.kg, e.end, if (e.photo.isEmpty()) "" else File(e.photo).name)) }))
         put("tasks", JSONArray(tasks.map { JSONArray(listOf(it.id, it.name, it.color, it.sort, it.hidden)) }))
         put("categories", JSONArray(cats.map { JSONArray(listOf(it.id, it.name, it.icon, it.fixed, it.sort)) }))
         put("learned", JSONObject(learned)); put("budgets", JSONArray(budgets.map { JSONArray(listOf(it.first, it.second)) }))
@@ -151,20 +153,59 @@ object Store {
         put("steps", JSONArray(steps.map { JSONArray(listOf(it.day, it.hour, it.n, it.fast)) }))
     }.toString()
 
-    /** Replaces everything, in one transaction: a broken file changes nothing. */
-    fun restore(text: String) {
-        val j = JSONObject(text); require(j.optString("app") == "orma")
-        fun rows(k: String): List<JSONArray> = j.getJSONArray(k).let { a -> (0 until a.length()).map { a.getJSONArray(it) } }
-        db.tx {
-            db.wipe()
-            rows("entries").forEach { a -> db.put(Entry(0, a.getString(0), a.getLong(1), a.getLong(2), a.getString(3), a.getString(4), a.getString(5), a.getDouble(6), a.getString(7), a.getInt(8), a.getDouble(9), a.getInt(10), a.getInt(11), a.getDouble(12), "", a.optLong(13))) }
-            if (j.has("tasks")) rows("tasks").forEach { a -> db.put(Task(a.getString(0), a.getString(1), a.getInt(2), a.getInt(3), a.getBoolean(4))) }
-            rows("categories").forEach { a -> db.put(Category(a.getString(0), a.getString(1), a.getString(2), a.getBoolean(3), a.getInt(4))) }
-            j.getJSONObject("learned").let { l -> l.keys().forEach { db.learn(it, l.getString(it)) } }
-            rows("budgets").forEach { a -> db.putBudget(a.getLong(0), a.getLong(1)) }
-            rows("foods").forEach { a -> db.putFood(CustomFood(a.getLong(0), a.getString(1), a.getDouble(2), a.getString(3))) }
-            rows("steps").forEach { a -> db.addSteps(HourSteps(a.getLong(0), a.getInt(1), a.getInt(2), a.getInt(3))) }
+    /** What a copy holds, to show before it is used; null if the text is not a copy of Orma. */
+    fun peek(text: String): Pair<Long, Int>? = runCatching { val j = JSONObject(text); require(whole(j)); j.optLong("saved") to j.getJSONArray("entries").length() }.getOrNull()
+    private fun whole(j: JSONObject) = j.optString("app") == "orma" && listOf("entries", "categories", "budgets", "foods", "steps").all { j.optJSONArray(it) != null } && j.optJSONObject("settings") != null && j.optJSONObject("learned") != null
+    private val PHOTO = Regex("p\\d{1,20}\\.jpg")
+
+    /**
+     * Brings a copy back, in one transaction: a broken file changes nothing. Returns how many entries came in.
+     * With [merge] what is on the phone stays, and only what is missing is added; otherwise the copy replaces everything.
+     */
+    fun restore(text: String, merge: Boolean = false, photos: File? = null): Int {
+        val j = JSONObject(text); require(whole(j))
+        fun rows(k: String): List<JSONArray> = if (!j.has(k)) emptyList() else j.getJSONArray(k).let { a -> (0 until a.length()).map { a.getJSONArray(it) } }
+        fun photo(a: JSONArray): String { val n = a.optString(14); return if (!PHOTO.matches(n) || !(photos?.let { File(it, n).isFile } == true || merge && File(photoDir(), n).isFile)) "" else File(photoDir(), n).absolutePath }
+        fun entry(a: JSONArray) = Entry(0, a.getString(0), a.getLong(1), a.getLong(2), a.getString(3), a.getString(4), a.getString(5), a.getDouble(6), a.getString(7), a.getInt(8), a.getDouble(9), a.getInt(10), a.getInt(11), a.getDouble(12), photo(a), a.optLong(13))
+        fun task(a: JSONArray) = Task(a.getString(0), a.getString(1), a.getInt(2), a.getInt(3), a.getBoolean(4))
+        fun cat(a: JSONArray) = Category(a.getString(0), a.getString(1), a.getString(2), a.getBoolean(3), a.getInt(4))
+        fun food(a: JSONArray) = CustomFood(a.getLong(0), a.getString(1), a.getDouble(2), a.getString(3))
+        val added = db.tx {
+            if (!merge) {
+                db.wipe()
+                val l = rows("entries").map(::entry); l.forEach { db.put(it) }; rows("tasks").forEach { db.put(task(it)) }; rows("categories").forEach { db.put(cat(it)) }
+                j.getJSONObject("learned").let { w -> w.keys().forEach { db.learn(it, w.getString(it)) } }
+                rows("budgets").forEach { db.putBudget(it.getLong(0), it.getLong(1)) }; rows("foods").forEach { db.putFood(food(it)) }
+                rows("steps").forEach { db.addSteps(HourSteps(it.getLong(0), it.getInt(1), it.getInt(2), it.getInt(3))) }
+                l.size
+            } else {
+                // the same activity, category or food may have another id on the other phone: they are matched by name
+                val taskId = HashMap<String, String>(); val have = db.tasks()
+                rows("tasks").map(::task).forEach { t -> val mine = have.firstOrNull { it.id == t.id } ?: have.firstOrNull { Txt.norm(it.name) == Txt.norm(t.name) }; if (mine != null) taskId[t.id] = mine.id else { db.put(t.copy(sort = have.size + taskId.size)); taskId[t.id] = t.id } }
+                val catId = HashMap<String, String>(); val cs = db.categories()
+                rows("categories").map(::cat).forEach { c -> val mine = cs.firstOrNull { it.id == c.id } ?: cs.firstOrNull { c.name.isNotEmpty() && Txt.norm(it.name) == Txt.norm(c.name) }; if (mine != null) catId[c.id] = mine.id else { db.put(c.copy(sort = cs.size + catId.size)); catId[c.id] = c.id } }
+                val foodId = HashMap<String, String>(); val fs = db.foods()
+                rows("foods").map(::food).forEach { f -> val mine = fs.firstOrNull { it.name == f.name && it.v == f.v && it.portion == f.portion }; foodId["c:" + f.id] = "c:" + (mine?.id ?: db.putFood(f.copy(id = 0))) }
+                fun key(e: Entry) = listOf(e.kind, e.t, e.amount, e.cat, e.note, e.food, e.grams, e.act, e.minutes, e.km, e.kcal, e.steps, e.kg, e.end)
+                val known = db.entries().mapTo(HashSet()) { key(it) }; var n = 0
+                rows("entries").map(::entry).forEach { e0 ->
+                    if (e0.kind == Entry.TIME && e0.end == 0L) return@forEach        // a timer still running on the other phone
+                    val e = e0.copy(cat = when (e0.kind) { Entry.TIME -> taskId[e0.cat] ?: e0.cat; Entry.MONEY -> catId[e0.cat] ?: e0.cat; else -> e0.cat }, food = foodId[e0.food] ?: e0.food)
+                    if (known.add(key(e))) { db.put(e); n++ }
+                }
+                val words = db.learned(); j.getJSONObject("learned").let { w -> w.keys().forEach { if (it !in words) db.learn(it, catId[w.getString(it)] ?: w.getString(it)) } }
+                val months = db.budgets().map { it.first }.toSet(); rows("budgets").forEach { if (it.getLong(0) !in months) db.putBudget(it.getLong(0), it.getLong(1)) }
+                val hours = db.steps().associateBy { it.day to it.hour }
+                rows("steps").forEach { a -> val o = hours[a.getLong(0) to a.getInt(1)]; val d = a.getInt(2) - (o?.n ?: 0); if (d > 0) db.addSteps(HourSteps(a.getLong(0), a.getInt(1), d, maxOf(0, a.getInt(3) - (o?.fast ?: 0)))) }
+                n
+            }
         }
-        load(); set(Settings.of(j.getJSONObject("settings")).copy(runAct = "", runStart = 0, runSteps = 0))
+        // photos move in only once the data is safely written
+        photos?.listFiles()?.forEach { f -> val to = File(photoDir().apply { mkdirs() }, f.name); if (!to.exists()) f.copyTo(to) }; photos?.deleteRecursively()
+        load()
+        if (!merge) { val used = entries.mapTo(HashSet()) { it.photo }; photoDir().listFiles()?.forEach { if (it.absolutePath !in used) it.delete() } }
+        if (merge) { entries.filter { it.kind == Entry.WEIGHT }.maxByOrNull { it.t }?.let { weigh(listOf(it)) }; touch() }
+        else set(Settings.of(j.getJSONObject("settings")).copy(runAct = "", runStart = 0, runSteps = 0, lastBackup = System.currentTimeMillis(), backupSnooze = 0))
+        return added
     }
 }

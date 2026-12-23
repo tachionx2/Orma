@@ -12,7 +12,7 @@ import kotlin.math.round
 class Parsed(
     val items: List<Entry>, val unknown: List<String>, val dayOffset: Int,
     val start: List<String> = emptyList(), val stop: List<String>? = null,       // stop: an empty list means everything
-    val startSport: String? = null, val newTask: NewTask? = null, val at: Int = -1,   // at: minute the timer started or stopped, if said
+    val startSport: String? = null, val stopSport: Boolean = false, val newTask: NewTask? = null, val at: Int = -1,   // at: minute the timer started or stopped, if said
 )
 
 /** Understands one spoken or typed sentence, offline. Behaviour is pinned by golden.tsv. */
@@ -88,8 +88,11 @@ class Parser(private val foods: FoodBook) {
         // give descriptions back their accents
         val orig = HashMap<String, String>(); text.split(WORDS).forEach { orig.putIfAbsent(Txt.norm(it), it.lowercase()) }
         val out = res.map { e -> if (e.kind != Entry.MONEY) e else e.copy(note = Txt.cap(e.note.removePrefixRe(ONE).split(' ').joinToString(" ") { w -> orig[Txt.norm(w)] ?: w })) }
+        // a short form of an activity that exists is that activity, not a new one
+        var made = fresh; val short = made?.let { tasks.loose(it.name) }
+        val all = if (made != null && short != null) { val f = made; made = null; out + Entry(kind = Entry.TIME, cat = short, t = f.start + 1L, minutes = f.minutes) } else out
         // an activity said alone starts its timer
-        return Parsed(out, unk.distinct(), off, start = if (off == 0) waiting.distinct() else emptyList(), newTask = fresh)
+        return Parsed(all, unk.distinct(), off, start = if (off == 0) waiting.distinct() else emptyList(), newTask = made)
     }
 
     /** Where each part of the sentence begins: at its verb, or at an activity that has a time of its own. */
@@ -102,41 +105,36 @@ class Parser(private val foods: FoodBook) {
         return (v + own.map { it to "time" }).sortedBy { it.first }
     }
 
-    /** "inizia lavoro", "ferma lettura", "ferma tutto". */
+    /** "inizio studio", "finisco studio", "ferma tutto", "inizio lavoro in clean room". */
     private fun command(s: String, text: String, tasks: TaskNames, off: Int, whole: String, now: Int): Parsed? {
         if (off != 0 || HASCUR.containsMatchIn(s) || TimeTalk.find(s, whole, now) != null) return null
-        STOP.find(s)?.let { m -> val q = m.groupValues[1].trim(); val ck = TimeTalk.clock(q, whole, now); val x = ck?.second ?: q; val ids = tasks.find(x).first
-            return if (ids.isNotEmpty()) Parsed(emptyList(), emptyList(), 0, stop = ids, at = ck?.first ?: -1) else if (ALL.matches(x)) Parsed(emptyList(), emptyList(), 0, stop = emptyList()) else null }
-        START.find(s)?.let { m -> val q = m.groupValues[1].trim(); val ck = TimeTalk.clock(q, whole, now); val x = ck?.second ?: q; if (x.isEmpty() || x[0].isDigit()) return null
-            val ids = tasks.find(x).first; if (ids.isNotEmpty()) return Parsed(emptyList(), emptyList(), 0, start = ids, at = ck?.first ?: -1)
-            Body.acts.firstOrNull { it.re.containsMatchIn(x) }?.let { return Parsed(emptyList(), emptyList(), 0, startSport = it.id) }
-            return Parsed(emptyList(), emptyList(), 0, newTask = NewTask(nameOf(x, text), ck?.first ?: -1, 0, true)) }
+        fun more(left: String) = left.split(NOTWORD_SP).any { it.isNotEmpty() && it !in NAME_SKIP && it !in FILLER }      // words that say something
+        fun sport(x: String) = Body.acts.firstOrNull { a -> a.re.find(x)?.let { m -> !more(x.removeRange(m.range)) } == true }
+        STOP.find(s)?.let { m ->
+            val q = m.groupValues[1].trim(); val ck = TimeTalk.clock(q, whole, now); val x = ck?.second ?: q; val at = ck?.first ?: -1; val ids = tasks.find(x).first
+            if (ids.isNotEmpty()) return Parsed(emptyList(), emptyList(), 0, stop = ids, at = at)
+            if (ALL.matches(x)) return Parsed(emptyList(), emptyList(), 0, stop = emptyList())
+            tasks.loose(x)?.let { return Parsed(emptyList(), emptyList(), 0, stop = listOf(it), at = at) }
+            return if (sport(x) != null) Parsed(emptyList(), emptyList(), 0, stopSport = true) else null
+        }
+        START.find(s)?.let { m ->
+            val q = m.groupValues[1].trim(); val ck = TimeTalk.clock(q, whole, now); val x = ck?.second ?: q; val at = ck?.first ?: -1; if (x.isEmpty() || x[0].isDigit()) return null
+            val (ids, left) = tasks.find(x)
+            // "inizio lavoro in clean room" is not "Lavoro": what is left over makes it another activity
+            if (ids.isNotEmpty() && !more(left)) return Parsed(emptyList(), emptyList(), 0, start = ids, at = at)
+            tasks.loose(x)?.let { return Parsed(emptyList(), emptyList(), 0, start = listOf(it), at = at) }
+            if (ids.isEmpty()) sport(x)?.let { return Parsed(emptyList(), emptyList(), 0, startSport = it.id) }
+            return Parsed(emptyList(), emptyList(), 0, newTask = NewTask(nameOf(x, text), at, 0, true))
+        }
         return null
     }
 
-    /** A readable name from what is left of the sentence, with its accents and capitals. */
+    /** A readable name from what is left of the sentence, with its accents and capitals. Little words stay inside it. */
     private fun nameOf(s: String, text: String): String {
         val orig = HashMap<String, String>(); text.split(WORDS).forEach { orig.putIfAbsent(Txt.norm(it), it) }
-        val w = s.split(' ').map { x -> x.trim { !it.isLetterOrDigit() } }.filter { it.isNotEmpty() && it !in NAME_SKIP }
+        val w = s.split(' ').map { x -> x.trim { !it.isLetterOrDigit() } }.filter { it.isNotEmpty() }.dropWhile { it in NAME_SKIP }.dropLastWhile { it in NAME_SKIP }
         if (w.size == 1) SPOKEN[w[0]]?.let { return it }
         return Txt.cap(w.joinToString(" ") { orig[it] ?: it }).take(40)
-    }
-
-    private fun String.removePrefixRe(r: Regex) = r.replaceFirst(this, "")
-
-    /* ---- date ---- */
-    private fun whenDay(s0: String, today: LocalDate, lang: String): Pair<String, Int> {
-        var s = s0; var d = 0; val ago = AGO.find(s)
-        if (BEFORE.containsMatchIn(s)) { d = -2; s = BEFORE.replaceFirst(s, " ") }
-        else if (ago != null) { d = -(ago.groupValues[1].toIntOrNull() ?: 0).coerceAtMost(3660); s = s.replaceFirst(ago.value, " ") }
-        else if (YEST.containsMatchIn(s)) { d = -1; s = YEST.replaceFirst(s, " ") }
-        else if (dated(s, today)?.also { (x, n) -> s = x; d = n } != null) { DOW.getValue(lang).forEach { s = it.replaceFirst(s, " ") } }
-        else {
-            val i = DOW.getValue(lang).indexOfFirst { it.containsMatchIn(s) }
-            if (i >= 0) { val back = (today.dayOfWeek.value % 7 - i + 7) % 7; d = -(if (back == 0) 7 else back); s = DOW.getValue(lang)[i].replaceFirst(s, " ") }
-        }
-        s = TODAY.replaceFirst(s, " ")
-        return SP.replace(s, " ").trim() to d
     }
 
     /** "il 15 dicembre", "15/12/2026", "December 15", "il 15 dalle 9". Without a year, the last one gone by. */
@@ -252,7 +250,8 @@ class Parser(private val foods: FoodBook) {
         private val NO_TASKS = TaskNames(emptyList())
         private val SEP = Regex("[,;.]\\s*|\\b(?:e|ed|and|poi|then)\\s+"); private val ONLY_GLUE = Regex("(?:(?:ho|fatto|e|ed|and|i|did|di|a|al|alla|il|la|lo|l|un|una|1|su|the|of|on|in)?[\\s,.]*)*")
         private const val LINK = "(?:(?:a|ad|al|alla|con|il|la|lo|l|le|i|the|timer|cronometro|il timer|attivita|activity|di|del|della|per|for|to|on)\\s+)*"
-        private val START = Regex("^(?:ho )?(?:inizia|iniziato|cominciato|iniziamo|inizio|avvia|comincia|parti|fai partire|start|begin)\\s+$LINK(.+)$"); private val STOP = Regex("^(?:ho )?(?:ferma|finito|terminato|fermati|stop|stoppa|termina|finisci|chiudi|interrompi|end|finish)(?:\\s+$LINK(.*))?$")
+        private val START = Regex("^(?:ho |sto |i )?(?:inizia|iniziato|cominciato|iniziamo|inizio|iniziando|avvia|avvio|comincia|comincio|riprendi|riprendo|parti|fai partire|start|started|starting|begin|resume)\\s+$LINK(.+)$"); private val STOP = Regex("^(?:ho |i )?(?:ferma|fermo|fermati|finito|finisco|finisci|fine|terminato|termino|termina|smetto|smetti|smesso|concludo|concludi|stop|stoppa|chiudi|chiudo|interrompi|interrompo|end|ended|finish|finished|stopped|done)(?:\\s+$LINK(.*))?$")
+        private val NOTWORD_SP = Regex("[^a-z0-9]+"); private val FILLER = "adesso ora subito now please grazie favore qui con with".split(' ').toSet()
         private val ALL = Regex("(?:tutto|tutti|tutte|all|everything|timer|cronometro|attivita)?")
         private val NAME_SKIP = "ho fatto e ed and i di a al alla il la lo l le un una 1 su the of on in per for ho sono stato stata did was iniziato finito attivita activity timer dalle alle".split(' ').toSet()
         private val SPOKEN = mapOf("lavorato" to "Lavoro", "studiato" to "Studio", "letto" to "Lettura", "cucinato" to "Cucina", "pulito" to "Pulizie", "guidato" to "Guida", "suonato" to "Musica", "dormito" to "Sonno", "worked" to "Work", "studied" to "Study", "read" to "Reading", "cooked" to "Cooking", "cleaned" to "Cleaning", "drove" to "Driving", "slept" to "Sleep")

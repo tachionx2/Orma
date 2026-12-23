@@ -56,7 +56,7 @@ internal val pad = Modifier.padding(horizontal = 20.dp)
     }
 }
 
-@Composable fun Today(nav: Nav, open: (List<Long>) -> Unit) {
+@Composable fun Today(nav: Nav, open: (List<Long>) -> Unit, backup: () -> Unit) {
     val d0 = Store.today(); val b = Store.budget(d0); val d = Store.ledger().day(d0); val me = Store.s.me; val steps = d.steps + Steps.live
     val burn = d.burn(me) + Body.stepKcal(Steps.live, 0, me); val g = Body.goal(me).kcal; val eaten = d.food?.get(0) ?: 0.0; val most = g + if (Store.s.addBurned) burn else 0.0; val left = most - eaten
     val list = remember(Store.rev, d0) { Store.entries.filter { Store.ledger().dateOf(it.t) == d0 || it.kind == Entry.TIME && it.end == 0L } }
@@ -67,6 +67,12 @@ internal val pad = Modifier.padding(horizontal = 20.dp)
         item { Band(pal.move, tr("Passi di oggi", "Steps today"), false, Fmt.n(steps.toDouble()), "", "${Fmt.n(Body.stepKm(steps, d.fast, me), 1)} km, " + tr("obiettivo ", "goal ") + Fmt.n(Store.s.stepGoal.toDouble()), steps.toDouble() / max(1, Store.s.stepGoal)) { nav.go(3) } }
         item { val run = Store.running; val now = ticking(run.isNotEmpty()); val z = Store.zone; val sp = remember(Store.rev, now / 1000) { TimeStats.spans(Store.entries, now) }; val a = TimeStats.at(d0, z)
             Band(pal.time, tr("Tempo di oggi", "Time today"), false, Fmt.dur(TimeStats.sum(sp, a, TimeStats.at(d0.plusDays(1), z))), "", if (run.isEmpty()) (if (Store.tasks.none { !it.hidden }) tr("Crea un’attività e misura quanto dura", "Create an activity and time it") else tr("Nessuna attività in corso", "Nothing running")) else tr("In corso: ", "Running: ") + run.joinToString(", ") { Store.task(it.cat)?.name ?: "" }, -1.0) { nav.go(4) } }
+        // a quiet reminder, once a month at most: the copy is the only thing that survives a lost phone
+        item { val s = Store.s; val now = System.currentTimeMillis(); val since = maxOf(s.lastBackup, s.backupSnooze).let { if (it > 0) it else Store.entries.lastOrNull()?.t ?: now }
+            if (Store.entries.size >= 40 && now - since > 30L * 86400000) Column(pad.padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.soft).padding(16.dp, 14.dp)) {
+                T(if (s.lastBackup == 0L) tr("Non hai ancora salvato una copia dei tuoi dati.", "You haven’t saved a copy of your data yet.") else tr("Non salvi una copia dei tuoi dati da più di un mese.", "You haven’t saved a copy of your data for over a month."), w = FontWeight.SemiBold)
+                Dim(tr("Serve se cambi o perdi il telefono.", "You’ll need it if you change or lose your phone."))
+                Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) { Btn(tr("Salva ora", "Save now"), Modifier.weight(1f)) { backup() }; Btn(tr("Più tardi", "Later"), Modifier.weight(1f), bg = pal.bg, fg = pal.ink) { Store.set(Store.s.copy(backupSnooze = System.currentTimeMillis())) } } } }
         item { Head(tr("Registrato oggi", "Logged today"), pad); if (list.isEmpty()) Dim(tr("Tocca il microfono e di’ cosa hai speso, mangiato o fatto.", "Tap the microphone and say what you spent, ate or did."), pad) }
         rows(list, open)
     }
@@ -129,6 +135,14 @@ fun subtitle(r: Range, a: LocalDate, b: LocalDate): String { fun f(d: LocalDate,
 
 fun exportName(r: Range, a: LocalDate, b: LocalDate) = if (r == Range.DAY) a.toString() else title(r, -9, a, b)
 
+/** One menu for every section: this section or the whole report, as PDF or Excel. */
+@Composable internal fun ExportMenu(on: (all: Boolean, pdf: Boolean) -> Unit) { var open by remember { mutableStateOf(false) }
+    Box { Row(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { open = true }, verticalAlignment = Alignment.CenterVertically) { T(tr("Esporta", "Export"), w = FontWeight.Medium); Icon(Icons.Filled.ArrowDropDown, null) }
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem({ T(tr("Questa sezione, PDF", "This section, PDF")) }, { open = false; on(false, true) }); DropdownMenuItem({ T(tr("Questa sezione, Excel", "This section, Excel")) }, { open = false; on(false, false) })
+            DropdownMenuItem({ T(tr("Tutte le sezioni, PDF", "All sections, PDF")) }, { open = false; on(true, true) }); DropdownMenuItem({ T(tr("Tutte le sezioni, Excel", "All sections, Excel")) }, { open = false; on(true, false) }) } }
+}
+
 /** How long the clock has to tick on screen: only while something runs. */
 @Composable fun ticking(on: Boolean): Long { var t by remember { mutableLongStateOf(System.currentTimeMillis()) }; LaunchedEffect(on) { t = System.currentTimeMillis(); while (on) { delay(1000 - System.currentTimeMillis() % 1000); t = System.currentTimeMillis() } }; return if (on) t else System.currentTimeMillis() }
 
@@ -147,14 +161,13 @@ private fun series(r: Range, k: List<Bucket>, mean: Boolean, e: (Entry) -> Doubl
 internal fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().dateOf(e.t).let { it >= a && it < b } }
 @Composable internal fun Three(vararg p: Pair<String, String>) { Row(pad.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(12.dp)) { p.forEach { (l, v) -> Column(Modifier.weight(1f)) { Dim(l); T(v, size = 19, w = FontWeight.Bold, lines = 1) } } }; Box(pad) { Rule() } }
 
-@Composable fun Money(nav: Nav, open: (List<Long>) -> Unit, export: (Boolean, LocalDate, LocalDate, String) -> Unit) {
+@Composable fun Money(nav: Nav, open: (List<Long>) -> Unit, export: (Boolean, Boolean, LocalDate, LocalDate, String) -> Unit) {
     val r = nav.range; val today = Store.today(); val (a, b) = Periods.span(r, nav.off, today, Store.s.first); val k = Periods.buckets(r, a, b); val fixed = Store.cats.filter { it.fixed }.map { it.id }.toSet()
     val list = remember(Store.rev, a, b) { Store.entries.filter { it.kind == Entry.MONEY }.filter(within(a, b)) }
     val inc = list.sumOf { max(0L, it.amount) }; val exp = -list.sumOf { minOf(0L, it.amount) }; val fix = -list.filter { it.amount < 0 && it.cat in fixed }.sumOf { it.amount }; val net = inc - exp
     val v = remember(Store.rev, r, a, nav.net) { series(r, k, false, { e -> if (e.kind != Entry.MONEY) 0.0 else if (nav.net) e.amount.toDouble() else if (e.amount < 0 && e.cat !in fixed) -e.amount.toDouble() else 0.0 }, { 0.0 }) { d -> (if (nav.net) d.income - d.expense else d.expense - d.fixed).toDouble() } }
     val now = Store.budget(); val prev = Store.budget(now.from.minusDays(1)); val free = max(0L, Store.amountFor(Ledger.monthOf(minOf(today, b.minusDays(1)), Store.s.first).first) - max(now.fixed, prev.fixed)).toDouble()
     val goal = if (nav.net) 0.0 else when (r) { Range.DAY -> 0.0; Range.WEEK, Range.MONTH -> free / 30.4; Range.QUARTER -> free * 12 / 52; Range.YEAR -> free }
-    var menu by remember { mutableStateOf(false) }
     val budgets = remember(Store.rev, today) { (0L..11L).map { now.from.minusMonths(it) }.filter { Store.amountFor(it) > 0 }.map { it to Store.budget(it.plusMonths(1).minusDays(1)) }.filter { it.second.spent > 0 } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Field0(nav, pal.money, a, b, k, if (nav.sel in v.indices) Fmt.eur(v[nav.sel].toLong()) else if (nav.net) (if (net > 0) "+" else "") + Fmt.eur0(net.toDouble()) else Fmt.eur0(exp.toDouble()), if (nav.net) tr("Risultato", "Profit or loss") else tr("Spesi", "Spent"), v, goal, true, { Fmt.eur0(it) }, Store.s.first) { Seg(listOf(tr("Spese", "Spending"), tr("Risultato", "Profit/loss")), if (nav.net) 1 else 0, Modifier.padding(top = 14.dp)) { nav.net = it == 1; nav.sel = -1 } } }
@@ -169,19 +182,18 @@ internal fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().d
             val ms = budgets
             if (ms.isNotEmpty()) item { Column(pad) { Head(tr("Budget mese per mese", "Budget month by month")); ms.forEach { (m, x) -> Meter(title(Range.MONTH, 0, m, m.plusMonths(1)), "${Fmt.eur0(x.spent.toDouble())} / ${Fmt.eur0(x.budget.toDouble())}", x.spent.toDouble() / x.budget, if (x.spent > x.budget) pal.food else pal.money) } } }
         }
-        item { Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Movimenti", "Transactions")); if (list.isNotEmpty()) Box { Row(Modifier.heightIn(min = 48.dp).clickable { menu = true }, verticalAlignment = Alignment.CenterVertically) { T(tr("Esporta", "Export"), w = FontWeight.Medium); Icon(Icons.Filled.ArrowDropDown, null) }
-            DropdownMenu(menu, { menu = false }) { DropdownMenuItem({ T("PDF") }, { menu = false; export(true, a, b, exportName(r, a, b)) }); DropdownMenuItem({ T("Excel") }, { menu = false; export(false, a, b, exportName(r, a, b)) }) } } }
+        item { Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Movimenti", "Transactions")); ExportMenu { all, pdf -> export(all, pdf, a, b, exportName(r, a, b)) } }
             if (list.isEmpty()) Dim(tr("Nessun movimento in questo periodo.", "No transactions in this period."), pad) }
         rows(list, open)
     }
 }
 
 private val names = mapOf("prot" to ("Proteine" to "Protein"), "carb" to ("Carboidrati" to "Carbohydrates"), "fat" to ("Grassi" to "Fat"), "fib" to ("Fibre" to "Fibre"), "free" to ("Zuccheri aggiunti e liberi" to "Added and free sugars"), "sat" to ("Grassi saturi" to "Saturated fat"), "na" to ("Sodio" to "Sodium"), "fol" to ("Folati (B9)" to "Folate (B9)"), "ca" to ("Calcio" to "Calcium"), "fe" to ("Ferro" to "Iron"), "pot" to ("Potassio" to "Potassium"), "mg" to ("Magnesio" to "Magnesium"), "zn" to ("Zinco" to "Zinc"))
-private fun nut(k: String) = names[k]?.let { tr(it.first, it.second) } ?: (tr("Vitamina ", "Vitamin ") + k)
+fun nut(k: String) = names[k]?.let { tr(it.first, it.second) } ?: (tr("Vitamina ", "Vitamin ") + k)
 private val fortified = Regex("mandorla$|bastoncini|merluzzo secco|cereali|proteine|red bull|soia|nuggets|patatine|burro|maionese|zucchero|merend|pancarr|cracker|barretta|cacao|seitan|semi|sesamo|lardo|olio|aglio|marg|senape|aceto|decaff|fegato")
 private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.filter { it.src != "*" && !fortified.containsMatchIn(it.key) && it.v[0] * it.portion / 100 < 450 }.sortedByDescending { it.v[i] * it.portion }.take(4).joinToString(", ") { it.name(Store.s.lang).lowercase() } + "." }
 
-@Composable fun Eat(nav: Nav, open: (List<Long>) -> Unit) {
+@Composable fun Eat(nav: Nav, open: (List<Long>) -> Unit, export: (Boolean, Boolean, LocalDate, LocalDate, String) -> Unit) {
     val r = nav.range; val today = Store.today(); val (a, b) = Periods.span(r, nav.off, today); val k = Periods.buckets(r, a, b); val me = Store.s.me; val goal = Body.goal(me)
     val v = remember(Store.rev, r, a) { series(r, k, true, { e -> if (e.kind == Entry.FOOD) (Store.foods[e.food]?.v?.get(0) ?: 0.0) * e.grams / 100 else 0.0 }, { 0.0 }) { it.food?.get(0) ?: 0.0 } }
     var q = Periods.dates(a, b, today).filter { Store.ledger().day(it).food != null }; if (q.size > 1) q = q.filter { it != today }
@@ -214,18 +226,23 @@ private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.fi
             Head(tr("Vitamine e minerali", "Vitamins and minerals")); val mu = setOf("A", "D", "K", "fol", "B12")
             for ((n, x) in need.min) Meter(nut(n), "${Fmt.n(g(n), if (x < 20) 1 else 0)} / ${Fmt.n(x, if (x < 20 && x % 1 != 0.0) 1 else 0)} ${if (n in mu) "µg" else "mg"}", g(n) / x, if (g(n) / x < .7) pal.food else pal.move)
         } }
-        item { Weight(goal) }
-        if (list.isNotEmpty()) item { Head(tr("Mangiato", "Eaten"), pad) }
+        item { Weight(goal, a, b)
+            Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Mangiato", "Eaten")); ExportMenu { all, pdf -> export(all, pdf, a, b, exportName(r, a, b)) } } }
         rows(list, open)
     }
 }
 
-@Composable private fun Weight(g: Body.Goal) {
-    val w = remember(Store.rev) { Store.entries.filter { it.kind == Entry.WEIGHT }.take(60).reversed() }; if (w.isEmpty()) return
+/** Weight inside the chosen period; without a weigh-in there, the last one before its end. */
+@Composable private fun Weight(g: Body.Goal, a: LocalDate, b: LocalDate) {
+    val all = remember(Store.rev) { Store.entries.filter { it.kind == Entry.WEIGHT }.reversed() }
+    val w = remember(all, a, b) { all.filter(within(a, b)) }; val last = w.lastOrNull() ?: all.lastOrNull { Store.ledger().dateOf(it.t) < b } ?: return
     val t = if (Store.s.me.mode == "lose") g.target else null; val c = pal.food; val dim = pal.dim
     Column(pad) {
-        Head(tr("Peso: ", "Weight: ") + Fmt.n(w.last().kg, 1) + " kg"); if (t != null) Dim(tr("Obiettivo ", "Goal ") + Fmt.n(t, 1) + " kg" + if (g.weeks > 0) tr(", circa ${g.weeks} settimane", ", about ${g.weeks} weeks") else "")
-        Canvas(Modifier.fillMaxWidth().height(110.dp).padding(vertical = 10.dp)) {
+        Head(tr("Peso: ", "Weight: ") + Fmt.n(last.kg, 1) + " kg")
+        if (w.size >= 2) (w.last().kg - w.first().kg).let { d -> Dim((if (d > 0.04) "+" else if (d < -0.04) "−" else "") + Fmt.n(kotlin.math.abs(d), 1) + tr(" kg in questo periodo, ${w.size} pesate", " kg in this period, ${w.size} weigh-ins")) }
+        else Dim(tr("Pesata del ", "Weighed on ") + Store.ledger().dateOf(last.t).format(DateTimeFormatter.ofPattern("d MMM yyyy", Fmt.loc)))
+        if (t != null) Dim(tr("Obiettivo ", "Goal ") + Fmt.n(t, 1) + " kg" + if (g.weeks > 0) tr(", circa ${g.weeks} settimane", ", about ${g.weeks} weeks") else "")
+        if (w.size >= 2) Canvas(Modifier.fillMaxWidth().height(110.dp).padding(vertical = 10.dp)) {
             val mx = max(w.maxOf { it.kg }, t ?: 0.0) + .3; val mn = minOf(w.minOf { it.kg }, t ?: 999.0) - .3; val t0 = w.first().t; val span = max(1L, w.last().t - t0)
             fun x(e: Entry) = if (w.size == 1) size.width / 2 else 6.dp.toPx() + (e.t - t0).toFloat() / span * (size.width - 12.dp.toPx())
             fun y(k: Double) = ((mx - k) / (mx - mn)).toFloat() * size.height
@@ -236,7 +253,7 @@ private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.fi
     }
 }
 
-@Composable fun Move(nav: Nav, open: (List<Long>) -> Unit, start: (String) -> Unit, stop: () -> Unit, enable: () -> Unit) {
+@Composable fun Move(nav: Nav, open: (List<Long>) -> Unit, start: (String) -> Unit, stop: () -> Unit, enable: () -> Unit, export: (Boolean, Boolean, LocalDate, LocalDate, String) -> Unit) {
     val r = nav.range; val today = Store.today(); val (a, b) = Periods.span(r, nav.off, today); val k = Periods.buckets(r, a, b); val me = Store.s.me; val s = Store.s; val c = androidx.compose.ui.platform.LocalContext.current
     val v0 = remember(Store.rev, r, a) { series(r, k, true, { if (it.kind == Entry.STEPS) it.steps.toDouble() else 0.0 }, { it.n.toDouble() }) { it.steps.toDouble() } }
     val days = Periods.dates(a, b, today).map { Store.ledger().day(it) }; val here = !today.isBefore(a) && today.isBefore(b); val live = if (here) Steps.live else 0
@@ -255,7 +272,7 @@ private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.fi
         item {
             if (!Steps.on(c)) Row(pad.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { T(if (Steps.hasSensor(c)) tr("Il contapassi è spento.", "Step counting is off.") else tr("Questo telefono non ha un contapassi: puoi dire “fatto 8000 passi”.", "This phone has no step sensor: you can say “did 8000 steps”."), Modifier.weight(1f)); if (Steps.hasSensor(c)) Btn(tr("Attiva", "Turn on"), soft = true) { enable() } }
             Three(tr("Chilometri", "Kilometres") to Fmt.n(days.sumOf { Body.stepKm(it.steps, it.fast, me) + it.km } + Body.stepKm(live, 0, me), 1), tr("kcal attive", "Active kcal") to Fmt.n(days.sumOf { it.burn(me) } + Body.stepKcal(live, 0, me)), tr("Minuti sport", "Sport min") to Fmt.n(days.sumOf { it.sportMin }.toDouble()))
-            Head(tr("Sessioni", "Sessions"), pad); if (list.isEmpty()) Dim(tr("Nessuna sessione in questo periodo.", "No sessions in this period."), pad)
+            Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Sessioni", "Sessions")); ExportMenu { all, pdf -> export(all, pdf, a, b, exportName(r, a, b)) } }; if (list.isEmpty()) Dim(tr("Nessuna sessione in questo periodo.", "No sessions in this period."), pad)
         }
         rows(list, open)
     }

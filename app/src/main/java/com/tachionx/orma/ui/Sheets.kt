@@ -171,7 +171,7 @@ private fun cur(e: Entry) = Store.entries.firstOrNull { it.id == e.id } ?: e
     if (g.slowed) Dim(if (m.mode == "lose") tr("Ritmo rallentato: non scendo sotto il tuo consumo a riposo.", "Pace slowed: I never go below what you burn at rest.") else tr("Non scendo sotto 1200 kcal.", "I never go below 1200 kcal."))
     Dim(tr("Calcoli per adulti. In gravidanza, allattamento o con una malattia chiedi al medico.", "Calculated for adults. If pregnant, breastfeeding or ill, ask your doctor."), Modifier.padding(top = 4.dp)) }
 
-class Actions(val steps: (Boolean) -> Unit, val notify: (() -> Unit) -> Unit, val backup: () -> Unit, val restore: () -> Unit, val donate: () -> Unit)
+class Actions(val steps: (Boolean) -> Unit, val notify: (() -> Unit) -> Unit, val backup: () -> Unit, val restore: () -> Unit, val donate: () -> Unit, val report: (Boolean) -> Unit)
 
 @Composable fun SettingsPage(a: Actions, close: () -> Unit) {
     var cats by remember { mutableStateOf(false) }; if (cats) { CatsPage { cats = false }; return }
@@ -192,8 +192,15 @@ class Actions(val steps: (Boolean) -> Unit, val notify: (() -> Unit) -> Unit, va
         Toggle(tr("Riepilogo della sera", "Evening summary"), s.nEvening, tr("Dopo le 21", "After 21:00")) { flip(it) { v -> Store.set(Store.s.copy(nEvening = v)) } }
         Head(tr("Aspetto", "Appearance")); Choice(tr("Lingua", "Language"), listOf("it" to "Italiano", "en" to "English"), s.lang) { Store.set(Store.s.copy(lang = it)) }
         Choice(tr("Tema", "Theme"), listOf("auto" to tr("Automatico", "Automatic"), "light" to tr("Chiaro", "Light"), "dark" to tr("Scuro", "Dark")), s.theme) { Store.set(Store.s.copy(theme = it)) }
+        Head(tr("Tempo", "Time")); Toggle(tr("Blocco in tasca", "Pocket lock"), s.pocket, tr("Ignora i tocchi su avvia e ferma quando lo schermo è coperto", "Ignores taps on start and stop while the screen is covered")) { Store.set(Store.s.copy(pocket = it)) }
         Head(tr("I tuoi dati", "Your data")); Dim(tr("Restano su questo telefono. Orma non ha account né server.", "They stay on this phone. Orma has no account and no server."))
+        T(tr("Copia di sicurezza", "Safety copy"), Modifier.padding(top = 14.dp), w = FontWeight.SemiBold)
+        Dim(tr("Un solo file con tutto lo storico, le impostazioni e le foto degli scontrini. Tienilo fuori dal telefono, per esempio su Drive o via email: serve per cambiare dispositivo. Al ripristino scegli se unire o sostituire.", "One file with all your history, settings and receipt photos. Keep it off the phone, on Drive or by email for example: it is what you need to change device. When restoring you choose to merge or replace."))
+        Dim(if (s.lastBackup == 0L) tr("Non hai ancora salvato una copia.", "No copy saved yet.") else tr("Ultima copia: ", "Last copy: ") + java.time.Instant.ofEpochMilli(s.lastBackup).atZone(Store.zone).format(DateTimeFormatter.ofPattern("d MMM yyyy", Fmt.loc)), Modifier.padding(top = 4.dp))
         Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp)) { Btn(tr("Salva una copia", "Save a copy"), Modifier.weight(1f), soft = true) { a.backup() }; Btn(tr("Ripristina", "Restore"), Modifier.weight(1f), soft = true) { a.restore() } }
+        T(tr("Report da leggere", "Reports to read"), Modifier.padding(top = 18.dp), w = FontWeight.SemiBold)
+        Dim(tr("Tutte le sezioni, dall’inizio a oggi. Per un periodo preciso usa “Esporta” dentro ogni sezione.", "All sections, from the start to today. For a precise period use “Export” inside each section."))
+        Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp)) { Btn("PDF", Modifier.weight(1f), soft = true) { a.report(true) }; Btn("Excel", Modifier.weight(1f), soft = true) { a.report(false) } }
         Head("Orma"); Dim(tr("Gratuita, senza pubblicità né abbonamenti. Alimenti: USDA SR28. Valori di riferimento: EFSA e OMS.", "Free, no ads, no subscriptions. Foods: USDA SR28. Reference values: EFSA and WHO.")); Btn(tr("Offrimi un caffè con PayPal", "Buy me a coffee with PayPal"), Modifier.padding(top = 12.dp).fillMaxWidth(), soft = true) { a.donate() }
     }
 }

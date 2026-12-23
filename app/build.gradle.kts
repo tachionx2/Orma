@@ -13,7 +13,7 @@ android {
         targetSdk = 35
         buildConfigField("boolean", "PROBE", "false")
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.1.$versionCode"
+        versionName = "1.2.$versionCode"
     }
     signingConfigs {
         create("orma") {

@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,10 +41,10 @@ import java.time.format.DateTimeFormatter
 private val Ink = Color(0xFF141413)
 
 /** Tap an activity and its clock runs; tap again and it stops. Several can run together. */
-@Composable fun TimeTab(nav: Nav, open: (List<Long>) -> Unit, start: (String) -> Unit, stop: (String) -> Unit, export: (Boolean, LocalDate, LocalDate, String) -> Unit) {
+@Composable fun TimeTab(nav: Nav, open: (List<Long>) -> Unit, start: (String) -> Unit, stop: (String) -> Unit, export: (Boolean, Boolean, LocalDate, LocalDate, String) -> Unit) {
     Store.rev; val r = nav.range; val today = Store.today(); val z = Store.zone; val (a, b) = Periods.span(r, nav.off, today); val k = Periods.buckets(r, a, b)
     val tasks = Store.tasks.filter { !it.hidden }; val run = Store.running; val now = ticking(run.isNotEmpty())
-    var only by remember { mutableStateOf<String?>(null) }; var edit by remember { mutableStateOf<Task?>(null) }; var add by remember { mutableStateOf(false) }; var menu by remember { mutableStateOf(false) }
+    var only by remember { mutableStateOf<String?>(null) }; var edit by remember { mutableStateOf<Task?>(null) }; var add by remember { mutableStateOf(false) }
     val from = TimeStats.at(a, z); val to = TimeStats.at(b, z)
     val here = remember(Store.rev, a, b) { Store.entries.filter { it.kind == Entry.TIME && it.t < to && (it.end == 0L || it.end > from) } }
     val all = TimeStats.spans(here, now); val sp = if (only == null) all else all.filter { it.task == only }
@@ -57,7 +59,7 @@ private val Ink = Color(0xFF141413)
                 if (!tight && tasks.size % 2 == 1) Spacer(Modifier.weight(1f))
             }
             if (tasks.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                T(tr("Tieni premuto per modificare", "Press and hold to edit"), Modifier.weight(1f), 13)
+                T(tr("▶ avvia, ■ ferma. Tocca il nome per modificare", "▶ starts, ■ stops. Tap the name to edit"), Modifier.weight(1f), 13)
                 Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(.15f)).clickable(role = Role.Button) { edit = Task("", "") }.padding(start = 10.dp, end = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); T(tr("Nuova", "New"), w = FontWeight.Medium) }
             }
         }) }
@@ -68,8 +70,7 @@ private val Ink = Color(0xFF141413)
             if (sum - real > 60000) Dim(tr("La somma supera il tempo reale perché alcune attività si sono sovrapposte.", "The sum is more than real time because some activities overlapped."), pad.padding(top = 12.dp))
             val by = all.groupBy { it.task }.map { (t, l) -> t to TimeStats.sum(l, from, to) }.filter { it.second >= 30000 }.sortedByDescending { it.second }; val tot = by.sumOf { it.second }
             if (by.isNotEmpty() && only == null) Column(pad) { Head(tr("Dove va il tempo", "Where time goes")); by.forEach { (t, x) -> Meter(Store.task(t)?.name ?: "?", "${Fmt.dur(x)}, ${Fmt.n(x * 100.0 / tot)}%", x.toDouble() / by[0].second, taskColor(t)) } }
-            Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Registrazioni", "Entries")); if (here.isNotEmpty()) Box { Row(Modifier.heightIn(min = 48.dp).clickable { menu = true }, verticalAlignment = Alignment.CenterVertically) { T(tr("Esporta", "Export"), w = FontWeight.Medium); Icon(Icons.Filled.ArrowDropDown, null) }
-                DropdownMenu(menu, { menu = false }) { DropdownMenuItem({ T("PDF") }, { menu = false; export(true, a, b, exportName(r, a, b)) }); DropdownMenuItem({ T("Excel") }, { menu = false; export(false, a, b, exportName(r, a, b)) }) } } }
+            Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Registrazioni", "Entries")); ExportMenu { all, pdf -> export(all, pdf, a, b, exportName(r, a, b)) } }
             Btn(tr("Aggiungi a mano", "Add by hand"), pad.fillMaxWidth().padding(vertical = 6.dp), soft = true) { add = true }
             if (here.isEmpty()) Dim(tr("Niente registrato in questo periodo.", "Nothing logged in this period."), pad.padding(top = 8.dp))
         }
@@ -82,7 +83,7 @@ private val Ink = Color(0xFF141413)
 }
 
 @Composable private fun Empty() = Column(Modifier.padding(bottom = 18.dp)) {
-    T(tr("Cosa vuoi misurare?", "What do you want to time?"), size = 26, w = FontWeight.Bold); T(tr("Tocca un’attività per crearla, poi basta un tocco per avviarla o fermarla.", "Tap an activity to create it, then one tap starts or stops it."), Modifier.padding(top = 4.dp, bottom = 12.dp))
+    T(tr("Cosa vuoi misurare?", "What do you want to time?"), size = 26, w = FontWeight.Bold); T(tr("Tocca un’attività per crearla. Poi ▶ la avvia e ■ la ferma, anche più d’una insieme.", "Tap an activity to create it. Then ▶ starts it and ■ stops it, several at once if you like."), Modifier.padding(top = 4.dp, bottom = 12.dp))
     var own by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(tr("Lavoro", "Work"), tr("Studio", "Study"), tr("Riunioni", "Meetings"), tr("Lettura", "Reading"), tr("Musica", "Music"), tr("Casa", "Home")).forEach { n -> Box(Modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(.15f)).clickable(role = Role.Button) { Store.addTask(n) }.padding(horizontal = 16.dp), Alignment.Center) { T(n, w = FontWeight.Medium) } }
@@ -91,16 +92,17 @@ private val Ink = Color(0xFF141413)
     if (own) TaskSheet(Task("", "")) { own = false }
 }
 
+/** Only the round button starts and stops, so a brush of the hand on the name does nothing to the clock; the name opens the activity. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable private fun Tile(t: Task, e: Entry?, now: Long, day: Long, m: Modifier, edit: () -> Unit, tap: () -> Unit) {
-    val on = e != null; val fg = if (on) Ink else Color.White
-    Row(m.height(68.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Color.White else Color.White.copy(.15f))
-        .combinedClickable(onClickLabel = if (on) tr("Ferma", "Stop") else tr("Avvia", "Start"), role = Role.Button, onLongClickLabel = tr("Modifica", "Edit"), onLongClick = edit, onClick = tap).padding(start = 12.dp, end = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    val on = e != null; val fg = if (on) Ink else Color.White; val hap = LocalHapticFeedback.current
+    Row(m.height(68.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Color.White else Color.White.copy(.15f)), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).fillMaxHeight().combinedClickable(onClickLabel = tr("Modifica", "Edit"), role = Role.Button, onLongClick = edit, onClick = edit).padding(start = 12.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Box(Modifier.size(9.dp).clip(CircleShape).background(taskColors[t.color.mod(8)])); T(t.name, w = FontWeight.SemiBold, c = fg, lines = 1) }
-            if (e != null) T(Fmt.watch(now - e.t), size = 19, w = FontWeight.Bold, c = fg, lines = 1) else T(if (day > 0) tr("oggi ", "today ") + Fmt.dur(day) else tr("tocca per avviare", "tap to start"), size = 13, c = fg.copy(.9f), lines = 1)
+            if (e != null) T(Fmt.watch(now - e.t), size = 19, w = FontWeight.Bold, c = fg, lines = 1) else T(tr("oggi ", "today ") + Fmt.dur(day), size = 13, c = fg.copy(.9f), lines = 1)
         }
-        Box(Modifier.size(36.dp).clip(CircleShape).background(if (on) pal.time else Color.White.copy(.2f)), Alignment.Center) { Icon(if (on) Icons.Filled.Stop else Icons.Filled.PlayArrow, null, Modifier.size(22.dp), Color.White) }
+        Box(Modifier.fillMaxHeight().width(60.dp).clickable(role = Role.Button) { hap.performHapticFeedback(HapticFeedbackType.LongPress); tap() }.semantics { contentDescription = (if (on) tr("Ferma ", "Stop ") else tr("Avvia ", "Start ")) + t.name }, Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(if (on) pal.time else Color.White.copy(.2f)), Alignment.Center) { Icon(if (on) Icons.Filled.Stop else Icons.Filled.PlayArrow, null, Modifier.size(24.dp), Color.White) } }
     }
 }
 

@@ -10,15 +10,25 @@ object Demo {
     suspend fun probe(c: android.content.Context) {
         val d = java.io.File(c.filesDir, "probe").apply { mkdirs() }; val log = StringBuilder()
         fun step(n: String, f: () -> String) { log.append(n).append(": ").append(runCatching(f).getOrElse { "ERROR $it" }).append("\n") }
-        val a = Store.today().withDayOfMonth(1); val r = Report("Test", a, a.plusMonths(1))
-        step("pdf") { java.io.File(d, "t.pdf").outputStream().use { r.pdf(it) }; "ok" }; step("xlsx") { java.io.File(d, "t.xlsx").outputStream().use { r.xlsx(it) }; "ok" }
-        val h = Report("Test", a, a.plusMonths(1), true); step("time pdf and xlsx") { java.io.File(d, "h.pdf").outputStream().use { h.pdf(it) }; java.io.File(d, "h.xlsx").outputStream().use { h.xlsx(it) }; "ok" }
+        val a = Store.today().withDayOfMonth(1)
+        for ((w, n) in listOf(Report.MONEY to "t", Report.TIME to "h", Report.FOOD to "f", Report.MOVE to "v", Report.ALL to "all")) step("report $w") { val r = Report("Test", a, a.plusMonths(1), w); java.io.File(d, "$n.pdf").outputStream().use { r.pdf(it) }; java.io.File(d, "$n.xlsx").outputStream().use { r.xlsx(it) }; "ok" }
         step("old database") { val n = "old.db"; c.deleteDatabase(n); c.openOrCreateDatabase(n, 0, null).use { q ->
             q.execSQL("CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, t INTEGER NOT NULL, amount INTEGER NOT NULL DEFAULT 0, cat TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', food TEXT NOT NULL DEFAULT '', grams REAL NOT NULL DEFAULT 0, act TEXT NOT NULL DEFAULT '', minutes INTEGER NOT NULL DEFAULT 0, km REAL NOT NULL DEFAULT 0, kcal INTEGER NOT NULL DEFAULT 0, steps INTEGER NOT NULL DEFAULT 0, kg REAL NOT NULL DEFAULT 0, photo TEXT NOT NULL DEFAULT '')")
             q.execSQL("INSERT INTO entries(kind,t,amount,note) VALUES('money',1000,-1250,'Benzina')"); q.version = 1 }
             Db(c, n).use { o -> o.put(Task("a", "Lavoro")); o.put(Entry(kind = Entry.TIME, cat = "a", t = 5, end = 9)); o.entries().joinToString { "${it.kind} ${it.amount} ${it.note} ${it.end}" } + " " + o.tasks().map { it.name } } }
         fun state() = "${Store.tasks.size} tasks, ${Store.entries.filter { it.kind == Entry.TIME }.sumOf { it.end - it.t } / 60000} min, ${Store.entries.size} entries, ${Store.steps.size} hours, ${Store.budget().balance} balance, ${Store.budget().leftToday} left, ${Store.cats.size} cats"
-        step("before") { state() }; step("restore") { Store.restore(Store.backup()); state() }; step("broken file") { runCatching { Store.restore("{\"app\":\"orma\",\"entries\":[]}") }.isFailure.toString() + ", " + state() }
+        fun photos() = Store.entries.count { it.photo.isNotEmpty() && java.io.File(it.photo).isFile }
+        step("before") { state() + ", ${photos()} photos" }
+        val zip = java.io.File(d, "copy.zip"); val tmp = java.io.File(c.cacheDir, "probe-restore")
+        step("copy written") { zip.outputStream().use { Backup.write(it, Store.backup(), Store.photoFiles()) }; "${zip.length() / 1024} kB" }
+        step("merge same copy adds") { val l = zip.inputStream().use { Backup.read(it, tmp) }; Store.restore(l.json, true, l.photos).toString() + ", " + state() + ", ${photos()} photos" }
+        step("merge from another phone adds") { val l = zip.inputStream().use { Backup.read(it, tmp) }; val j = org.json.JSONObject(l.json)
+            val ts = j.getJSONArray("tasks"); val old = ts.getJSONArray(0).getString(0); ts.getJSONArray(0).put(0, "zz9"); val es = j.getJSONArray("entries"); for (i in 0 until es.length()) if (es.getJSONArray(i).getString(0) == "time" && es.getJSONArray(i).getString(3) == old) es.getJSONArray(i).put(3, "zz9")
+            es.put(org.json.JSONArray(listOf("time", 1000000L, 0, "zz9", "", "", 0.0, "", 0, 0.0, 0, 0, 0.0, 4600000L, ""))); es.put(org.json.JSONArray(listOf("money", 2000000L, -990, "altro", "Prova unione", "", 0.0, "", 0, 0.0, 0, 0, 0.0, 0, "")))
+            Store.restore(j.toString(), true, l.photos).toString() + ", " + state() }
+        step("replace from copy") { val l = zip.inputStream().use { Backup.read(it, tmp) }; Store.restore(l.json, false, l.photos).toString() + ", " + state() + ", ${photos()} photos" }
+        step("old plain copy") { val l = Backup.read(Store.backup().byteInputStream(), tmp); (l.photos == null).toString() + " " + Store.peek(l.json) }
+        step("broken file") { (Store.peek("{\"app\":\"orma\",\"entries\":[]}") == null).toString() + " " + runCatching { Store.restore("{\"app\":\"orma\",\"entries\":[]}") }.isFailure + ", " + state() }
         Store.set(Store.s.copy(trackSteps = true)); com.tachionx.orma.sys.Steps.subscribe(c); val n = runCatching { com.tachionx.orma.sys.Steps.sync(c) }
         step("steps") { "recorder answered $n, sensor ${com.tachionx.orma.sys.Steps.hasSensor(c)}" }
         val w = androidx.work.OneTimeWorkRequestBuilder<com.tachionx.orma.sys.Tick>().build(); val m = androidx.work.WorkManager.getInstance(c); m.enqueue(w); kotlinx.coroutines.delay(5000)
