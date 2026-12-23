@@ -52,18 +52,21 @@ private val Ink = Color(0xFF141413)
     val used = Periods.dates(a, b, today).count { TimeStats.sum(sp, TimeStats.at(it, z), TimeStats.at(it.plusDays(1), z)) > 0 }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Field0(nav, pal.time, a, b, k, Fmt.dur(if (nav.sel in v.indices) v[nav.sel].toLong() else sum), only?.let { Store.task(it)?.name } ?: tr("in tutte le attività", "in all activities"), v, 0.0, false, { Fmt.dur(it.toLong()) }, top = {
-            if (tasks.isEmpty()) Empty() else FlowRow(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (tight) 1 else 2) {
+            if (tasks.isEmpty()) Empty() else FlowRow(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (tight) 1 else 2) {
                 tasks.forEach { t -> val e = run.firstOrNull { it.cat == t.id }; Tile(t, e, now, TimeStats.sum(todaySp.filter { it.task == t.id }, d0, d1), Modifier.weight(1f), { edit = t }) { if (e == null) start(t.id) else stop(t.id) } }
-                Box(Modifier.weight(1f).height(68.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(.08f)).clickable(role = Role.Button) { edit = Task("", "") }, Alignment.Center) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); T(tr("Nuova", "New"), w = FontWeight.Medium) } }
+                if (!tight && tasks.size % 2 == 1) Spacer(Modifier.weight(1f))
             }
-            if (tasks.isNotEmpty()) T(tr("Tieni premuto un’attività per modificarla", "Press and hold an activity to edit it"), Modifier.padding(bottom = 14.dp), 13)
+            if (tasks.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                T(tr("Tieni premuto per modificare", "Press and hold to edit"), Modifier.weight(1f), 13)
+                Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(.15f)).clickable(role = Role.Button) { edit = Task("", "") }.padding(start = 10.dp, end = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); T(tr("Nuova", "New"), w = FontWeight.Medium) }
+            }
         }) }
         if (Store.tasks.isNotEmpty()) item {
             if (all.map { it.task }.distinct().size > 1 || only != null) Row(Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
                 Chip(tr("Tutte", "All"), only == null) { only = null }; all.map { it.task }.distinct().mapNotNull { Store.task(it) }.sortedBy { it.sort }.forEach { t -> Chip(t.name, only == t.id) { only = if (only == t.id) null else t.id } } }
             Three(tr("Somma", "Sum") to Fmt.dur(sum), tr("Tempo reale", "Real time") to Fmt.dur(real), tr("Media al giorno", "Daily average") to Fmt.dur(if (used > 0) sum / used else 0))
             if (sum - real > 60000) Dim(tr("La somma supera il tempo reale perché alcune attività si sono sovrapposte.", "The sum is more than real time because some activities overlapped."), pad.padding(top = 12.dp))
-            val by = all.groupBy { it.task }.map { (t, l) -> t to TimeStats.sum(l, from, to) }.filter { it.second > 0 }.sortedByDescending { it.second }; val tot = by.sumOf { it.second }
+            val by = all.groupBy { it.task }.map { (t, l) -> t to TimeStats.sum(l, from, to) }.filter { it.second >= 30000 }.sortedByDescending { it.second }; val tot = by.sumOf { it.second }
             if (by.isNotEmpty() && only == null) Column(pad) { Head(tr("Dove va il tempo", "Where time goes")); by.forEach { (t, x) -> Meter(Store.task(t)?.name ?: "?", "${Fmt.dur(x)}, ${Fmt.n(x * 100.0 / tot)}%", x.toDouble() / by[0].second, taskColor(t)) } }
             Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Registrazioni", "Entries")); if (here.isNotEmpty()) Box { Row(Modifier.heightIn(min = 48.dp).clickable { menu = true }, verticalAlignment = Alignment.CenterVertically) { T(tr("Esporta", "Export"), w = FontWeight.Medium); Icon(Icons.Filled.ArrowDropDown, null) }
                 DropdownMenu(menu, { menu = false }) { DropdownMenuItem({ T("PDF") }, { menu = false; export(true, a, b, exportName(r, a, b)) }); DropdownMenuItem({ T("Excel") }, { menu = false; export(false, a, b, exportName(r, a, b)) }) } } }
@@ -146,8 +149,8 @@ private val Ink = Color(0xFF141413)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num(e.id to "h$bump", (m / 60).toDouble(), "h", tr("Ore", "Hours"), 56.dp) { h -> if (h in 0.0..24.0) { val x = Math.round(h * 60) + if (h % 1.0 == 0.0) m % 60 else 0; if (x in 1..1440) on(e.copy(end = e.t + x * 60000)) } }; Num(e.id to "m$bump", (m % 60).toDouble(), "min", tr("Minuti", "Minutes"), 56.dp) { q -> if (q in 0.0..59.0) { val x = m / 60 * 60 + q.toLong(); if (x in 1..1440) on(e.copy(end = e.t + x * 60000)) } } } }
     }
     if (pick > 0) { val c = Instant.ofEpochMilli(if (pick == 1) e.t else if (running) System.currentTimeMillis() else e.end).atZone(z); val s = rememberTimePickerState(c.hour, c.minute, true); val i = pick
-        AlertDialog({ pick = 0 }, { TextButton({ val t = LocalTime.of(s.hour, s.minute); val now = System.currentTimeMillis(); val a = Instant.ofEpochMilli(e.t).atZone(z)
+        InLang { AlertDialog({ pick = 0 }, { TextButton({ val t = LocalTime.of(s.hour, s.minute); val now = System.currentTimeMillis(); val a = Instant.ofEpochMilli(e.t).atZone(z)
             if (i == 1) { val n = a.with(t).toInstant().toEpochMilli(); if (running) on(e.copy(t = if (n <= now) n else a.minusDays(1).with(t).toInstant().toEpochMilli())) else on(e.copy(t = n, end = (0L..1L).map { k -> Instant.ofEpochMilli(e.end).atZone(z).toLocalTime().let { x -> a.toLocalDate().plusDays(k).atTime(x).atZone(z).toInstant().toEpochMilli() } }.first { it > n })) }
             else on(e.copy(end = (0L..1L).map { k -> a.toLocalDate().plusDays(k).atTime(t).atZone(z).toInstant().toEpochMilli() }.first { it > e.t }))
-            bump++; pick = 0 }) { T("OK", w = FontWeight.SemiBold) } }, dismissButton = { TextButton({ pick = 0 }) { T(tr("Annulla", "Cancel")) } }, title = { T(if (i == 1) tr("Inizio", "Start") else tr("Fine", "End"), size = 20, w = FontWeight.Bold) }, text = { TimeInput(s) }, containerColor = pal.bg) }
+            bump++; pick = 0 }) { T("OK", w = FontWeight.SemiBold) } }, dismissButton = { TextButton({ pick = 0 }) { T(tr("Annulla", "Cancel")) } }, title = { T(if (i == 1) tr("Inizio", "Start") else tr("Fine", "End"), size = 20, w = FontWeight.Bold) }, text = { TimeInput(s) }, containerColor = pal.bg) } }
 }

@@ -72,6 +72,13 @@ val Grotesk = FontFamily(Font(R.font.grotesk_400, FontWeight.Normal), Font(R.fon
     CompositionLocalProvider(LocalPal provides p) { MaterialTheme(colorScheme = cs, typography = t) { CompositionLocalProvider(LocalContentColor provides p.ink, LocalTextStyle provides TextStyle(fontFamily = Grotesk, fontSize = 16.sp, lineHeight = 22.sp), content = content) } }
 }
 
+/** Pickers speak the language chosen in the app, whatever the phone's is. */
+@Composable fun InLang(content: @Composable () -> Unit) {
+    val c = androidx.compose.ui.platform.LocalContext.current; val k = androidx.compose.ui.platform.LocalConfiguration.current; val loc = Fmt.loc
+    val cfg = remember(k, loc) { android.content.res.Configuration(k).apply { setLocale(loc) } }
+    val ctx = remember(c, cfg) { android.view.ContextThemeWrapper(c, 0).apply { applyOverrideConfiguration(cfg) } }
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalContext provides ctx, androidx.compose.ui.platform.LocalConfiguration provides cfg, content = content)
+}
 @Composable fun T(s: String, m: Modifier = Modifier, size: Int = 16, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, lines: Int = Int.MAX_VALUE, align: TextAlign? = null) =
     Text(s, m, color = c, fontSize = size.sp, fontWeight = w, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, lineHeight = (size * 1.35).sp)
 /** Little room: a narrow phone or large text. */

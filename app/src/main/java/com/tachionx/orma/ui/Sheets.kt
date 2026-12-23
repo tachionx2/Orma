@@ -68,7 +68,7 @@ import java.time.format.DateTimeFormatter
         if (l.isNotEmpty()) effect(l).let { if (it.isNotEmpty()) T(it, Modifier.padding(top = 16.dp), w = FontWeight.SemiBold) }
         Row(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) {
             if (l.isNotEmpty()) Btn(if (fresh) tr("Annulla", "Undo") else tr("Elimina", "Delete"), Modifier.weight(1f), soft = true) { Store.remove(ids); close() }
-            Btn(tr("Fatto", "Done"), Modifier.weight(1f)) { close() }
+            Btn(if (l.isEmpty()) tr("Annulla", "Cancel") else tr("Fatto", "Done"), Modifier.weight(1f), soft = l.isEmpty()) { close() }
         }
     }
 }
@@ -87,7 +87,7 @@ private fun effect(l: List<Entry>): String { val k = l.map { it.kind }.toSet(); 
 @Composable private fun When(l: List<Entry>) {
     var open by remember { mutableStateOf(false) }; val d = Store.ledger().dateOf(l[0].t)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { open = true }, Arrangement.SpaceBetween, Alignment.CenterVertically) { T(tr("Quando", "When")); T(if (d == Store.today()) tr("Oggi", "Today") else d.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", Fmt.loc)), w = FontWeight.SemiBold) }
-    if (open) { val max = Store.today().toEpochDay() * 86400000L; val s = rememberDatePickerState(d.toEpochDay() * 86400000L, selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= max }); DatePickerDialog({ open = false }, { TextButton({ open = false; s.selectedDateMillis?.let { ms -> val nd = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate(); l.forEach { e -> val t = Instant.ofEpochMilli(e.t).atZone(Store.zone).with(nd).toInstant().toEpochMilli(); Store.update(e.copy(t = t, end = if (e.end == 0L) 0L else e.end + t - e.t)) } } }) { T("OK") } }) { DatePicker(s) } }
+    if (open) PickDate(d, { open = false }) { nd -> l.forEach { e -> val t = Instant.ofEpochMilli(e.t).atZone(Store.zone).with(nd).toInstant().toEpochMilli(); Store.update(e.copy(t = t, end = if (e.end == 0L) 0L else e.end + t - e.t)) } }
 }
 
 @Composable private fun Editor(e: Entry) {

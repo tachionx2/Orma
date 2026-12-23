@@ -79,7 +79,7 @@ object Periods {
     fun buckets(r: Range, a: LocalDate, b: LocalDate): List<Bucket> = when (r) {
         Range.DAY -> (0 until 24 step 3).map { Bucket(a, b, it) }
         Range.WEEK, Range.MONTH -> generateSequence(a) { it.plusDays(1) }.takeWhile { it < b }.map { Bucket(it, it.plusDays(1)) }.toList()
-        Range.QUARTER -> generateSequence(a) { it.plusDays(7) }.takeWhile { it < b }.map { Bucket(it, minOf(it.plusDays(7), b)) }.toList()
+        Range.QUARTER -> generateSequence(a) { it.with(DayOfWeek.MONDAY).plusWeeks(1) }.takeWhile { it < b }.map { Bucket(it, minOf(it.with(DayOfWeek.MONDAY).plusWeeks(1), b)) }.toList()
         Range.YEAR -> (0L until 12L).map { Bucket(a.plusMonths(it), a.plusMonths(it + 1)) }
     }
     fun dates(a: LocalDate, b: LocalDate, today: LocalDate): List<LocalDate> = generateSequence(a) { it.plusDays(1) }.takeWhile { it < b && !it.isAfter(today) }.toList()

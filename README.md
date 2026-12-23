@@ -1,6 +1,6 @@
 # Orma
 
-App Android per tenere traccia di soldi, cibo e movimento con una frase detta o scritta. Tutto sul telefono, italiano e inglese.
+App Android per tenere traccia di soldi, cibo, movimento e tempo con una frase detta o scritta. Tutto sul telefono, italiano e inglese.
 
 - `core/` motore puro in Kotlin: frasi, numeri a parole, categorie, budget, calorie, nutrienti, scontrini. Coperto da test (`app/src/test`), con le frasi di riferimento in `golden.tsv`.
 - `data/` database SQLite, impostazioni, copia di sicurezza, esportazione PDF ed Excel.
