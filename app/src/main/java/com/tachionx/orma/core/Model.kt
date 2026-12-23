@@ -17,10 +17,11 @@ data class Entry(
     val steps: Int = 0,           // steps logged by hand, or walked inside a sport session
     val kg: Double = 0.0,
     val photo: String = "",
+    val end: Long = 0,            // time entries: when it stopped, 0 while it is running
 ) {
     companion object {
         const val MONEY = "money"; const val FOOD = "food"; const val SPORT = "sport"
-        const val STEPS = "steps"; const val WEIGHT = "weight"
+        const val STEPS = "steps"; const val WEIGHT = "weight"; const val TIME = "time"
     }
 }
 

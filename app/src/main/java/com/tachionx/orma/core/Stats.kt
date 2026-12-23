@@ -71,6 +71,11 @@ object Periods {
         Range.QUARTER -> LocalDate.of(today.year, (today.monthValue - 1) / 3 * 3 + 1, 1).plusMonths(off * 3L).let { it to it.plusMonths(3) }
         Range.YEAR -> LocalDate.of(today.year + off, 1, 1).let { it to it.plusYears(1) }
     }
+    /** How many periods back the one holding [d] is. */
+    fun offset(r: Range, d: LocalDate, today: LocalDate, first: Int = 1): Int {
+        val a = span(r, 0, today, first).first; val b = span(r, 0, d, first).first
+        return when (r) { Range.DAY -> ChronoUnit.DAYS.between(a, b); Range.WEEK -> ChronoUnit.WEEKS.between(a, b); Range.MONTH -> ChronoUnit.MONTHS.between(a, b); Range.QUARTER -> ChronoUnit.MONTHS.between(a, b) / 3; Range.YEAR -> ChronoUnit.YEARS.between(a, b) }.toInt().coerceAtMost(0)
+    }
     fun buckets(r: Range, a: LocalDate, b: LocalDate): List<Bucket> = when (r) {
         Range.DAY -> (0 until 24 step 3).map { Bucket(a, b, it) }
         Range.WEEK, Range.MONTH -> generateSequence(a) { it.plusDays(1) }.takeWhile { it < b }.map { Bucket(it, it.plusDays(1)) }.toList()

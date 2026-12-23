@@ -5,23 +5,35 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 
-class Parsed(val items: List<Entry>, val unknown: List<String>, val dayOffset: Int)
+/**
+ * What a sentence said. Until the store gives them a real date, the items' [Entry.t] is the minute of the day plus one,
+ * or 0 if no time was said; for activities [Entry.minutes] is the duration.
+ */
+class Parsed(
+    val items: List<Entry>, val unknown: List<String>, val dayOffset: Int,
+    val start: List<String> = emptyList(), val stop: List<String>? = null,       // stop: an empty list means everything
+    val startSport: String? = null, val newTask: NewTask? = null, val at: Int = -1,   // at: minute the timer started or stopped, if said
+)
 
 /** Understands one spoken or typed sentence, offline. Behaviour is pinned by golden.tsv. */
 class Parser(private val foods: FoodBook) {
 
-    fun parse(text: String, lang: String, today: LocalDate, kg: Double, learned: Map<String, String> = emptyMap()): Parsed {
+    fun parse(text: String, lang: String, today: LocalDate, kg: Double, learned: Map<String, String> = emptyMap(), tasks: TaskNames = NO_TASKS, nowMin: Int = 720): Parsed {
         var s = Txt.norm(text)
         s = VIRG.replace(s, "$1,$2")
+        s = FIRST.replace(TimeTalk.early(s), "1 ")
         s = HALF_H.replace(s, "30 min"); s = ONE_H.replace(s, "1 ora")
         s = H_HALF.replace(s, "$1 e 30 min"); s = H_QUART.replace(s, "$1 e 15 min")
         s = A_HUND.replace(s, "one $1")
         s = Numbers.digits(s, lang); s = POINT.replace(s, "$1,$2")
         s = UNIT_HALF.replace(s) { m -> Numbers.str(m.groupValues[1].toDouble() + .5) + " " + m.groupValues[2] }
-        val (rest, off) = whenDay(s, today, lang); s = rest
+        s = TimeTalk.tidy(s); val whole = s
+        val (rest, off) = whenDay(s, today, lang); s = rest; val now = if (off == 0) nowMin else -1
+        command(s, text, tasks, off, whole, now)?.let { return it }
 
         val res = ArrayList<Entry>(); val unk = ArrayList<String>()
-        val cut = VERBS.findAll(s).map { (it.range.first + it.groupValues[1].length) to KIND.getValue(it.groupValues[2]) }.toList()
+        val cut = cuts(s, tasks, whole, now)
+        val waiting = ArrayList<String>(); var fresh: NewTask? = null
         val clauses = ArrayList<Pair<String?, String>>()
         if (cut.isEmpty() || cut[0].first > 0) {
             val h = s.substring(0, if (cut.isEmpty()) s.length else cut[0].first)
@@ -32,39 +44,82 @@ class Parser(private val foods: FoodBook) {
         for ((k0, c0) in clauses) {
             var kind = k0; val c = TAIL.replace(c0, "").trim(); if (c.isEmpty()) continue
             val cur = HASCUR.containsMatchIn(c)
+            if (!cur && kind != "food" && kind != "out" && kind != "inn") {
+                val (ids, left) = tasks.find(c); val tm = TimeTalk.find(c, whole, now)
+                if (tm != null && (ids.isNotEmpty() || waiting.isNotEmpty())) {
+                    (waiting + ids).distinct().forEach { res.add(Entry(kind = Entry.TIME, cat = it, t = tm.start + 1L, minutes = tm.minutes)) }; waiting.clear()
+                    res.addAll(move(c, kg, whole, now)); continue      // an activity that is also a sport burns calories too
+                }
+                if (ids.isNotEmpty() && ONLY_GLUE.matches(left) && eat(c, lang).first.isEmpty()) { waiting.addAll(ids); continue }
+            }
             val g = WEIGH.find(c)
             if (g != null && !cur) { val x = Txt.num(g.groupValues[1]); if (x > 25 && x < 300) { res.add(Entry(kind = Entry.WEIGHT, kg = x)); continue } }
             if (kind == "out" || kind == "inn") {
                 val r = money(c, if (kind == "inn") 1 else -1, learned); if (r.isNotEmpty()) { res.addAll(r); continue }; kind = null
             }
             if (kind == "move" || kind == null) {
-                val r = move(c, kg)
+                val r = move(c, kg, whole, now)
                 if (r.isNotEmpty() && !cur) {
                     res.addAll(r)
                     if (kind == null) res.addAll(eat(KM_ONLY.replace(DUR.replaceFirst(c, " "), " "), lang).first)
                     continue
                 }
+                val span = if (!cur && fresh == null) TimeTalk.find(c, whole, now) else null
+                if (span != null && span.start >= 0) { fresh = NewTask(nameOf(span.text, text), span.start, span.minutes, false); continue }
                 kind = null
             }
             if (cur) money(c, -1, learned).forEach { res.add(if (kind == "food" && it.cat in setOf("altro", "alimentari")) it.copy(cat = "bar") else it) }
             if (!cur || kind == "food") {
-                var t = c
+                var t = c; var at = 0L
                 if (kind == "food") {
                     t = PRICE.replace(t, " ")
-                    for ((_, re) in ACT_IN_FOOD) { val r = re.find(t); if (r != null) { res.addAll(move(r.value, kg)); t = t.replaceFirst(r.value, " ") } }
+                    TimeTalk.clock(t, whole, now)?.let { (m, x) -> at = m + 1L; t = x }
+                    for ((_, re) in ACT_IN_FOOD) { val r = re.find(t); if (r != null) { res.addAll(move(r.value, kg, whole, now)); t = t.replaceFirst(r.value, " ") } }
                 }
                 val (items, u) = eat(t, lang)
-                if (items.isNotEmpty()) { res.addAll(items); unk.addAll(u) }
+                if (items.isNotEmpty()) { res.addAll(items.map { it.copy(t = at) }); unk.addAll(u) }
                 else if (!cur) {
                     val r = if (kind != "food" && c.any { it.isDigit() }) money(c, -1, learned).filter { it.cat != "altro" } else emptyList()
-                    if (r.isNotEmpty()) res.addAll(r) else unk.addAll(u.ifEmpty { listOf(c) })
+                    val tm = if (r.isEmpty() && kind != "food" && fresh == null) TimeTalk.find(c, whole, now) else null
+                    if (r.isNotEmpty()) res.addAll(r) else if (tm != null) fresh = NewTask(nameOf(tm.text, text), tm.start, tm.minutes, false) else unk.addAll(u.ifEmpty { listOf(c) })
                 }
             }
         }
         // give descriptions back their accents
         val orig = HashMap<String, String>(); text.split(WORDS).forEach { orig.putIfAbsent(Txt.norm(it), it.lowercase()) }
         val out = res.map { e -> if (e.kind != Entry.MONEY) e else e.copy(note = Txt.cap(e.note.removePrefixRe(ONE).split(' ').joinToString(" ") { w -> orig[Txt.norm(w)] ?: w })) }
-        return Parsed(out, unk.distinct(), off)
+        // an activity said alone starts its timer
+        return Parsed(out, unk.distinct(), off, start = if (off == 0) waiting.distinct() else emptyList(), newTask = fresh)
+    }
+
+    /** Where each part of the sentence begins: at its verb, or at an activity that has a time of its own. */
+    private fun cuts(s: String, tasks: TaskNames, whole: String, now: Int): List<Pair<Int, String>> {
+        val v = VERBS.findAll(s).map { (it.range.first + it.groupValues[1].length) to KIND.getValue(it.groupValues[2]) }.toList()
+        val any = tasks.any ?: return v
+        val lead = Regex("^(?:(?:ho |i )?(?:fatto |did )?)?(?:${TimeTalk.DUR.pattern} ?(?:di |of |al |alla |a |on )?)?(?:${any.pattern})")
+        val t = SEP.findAll(s).map { it.range.last + 1 }.plus(0).filter { p -> p < s.length && lead.containsMatchIn(s.substring(p)) }.distinct().sorted().toList()
+        val at = v.map { it.first }.toSet(); val own = t.filter { p -> p !in at && TimeTalk.find(s.substring(p, (t + v.map { it.first }).filter { it > p }.minOrNull() ?: s.length), whole, now) != null }
+        return (v + own.map { it to "time" }).sortedBy { it.first }
+    }
+
+    /** "inizia lavoro", "ferma lettura", "ferma tutto". */
+    private fun command(s: String, text: String, tasks: TaskNames, off: Int, whole: String, now: Int): Parsed? {
+        if (off != 0 || HASCUR.containsMatchIn(s) || TimeTalk.find(s, whole, now) != null) return null
+        STOP.find(s)?.let { m -> val q = m.groupValues[1].trim(); val ck = TimeTalk.clock(q, whole, now); val x = ck?.second ?: q; val ids = tasks.find(x).first
+            return if (ids.isNotEmpty()) Parsed(emptyList(), emptyList(), 0, stop = ids, at = ck?.first ?: -1) else if (ALL.matches(x)) Parsed(emptyList(), emptyList(), 0, stop = emptyList()) else null }
+        START.find(s)?.let { m -> val q = m.groupValues[1].trim(); val ck = TimeTalk.clock(q, whole, now); val x = ck?.second ?: q; if (x.isEmpty() || x[0].isDigit()) return null
+            val ids = tasks.find(x).first; if (ids.isNotEmpty()) return Parsed(emptyList(), emptyList(), 0, start = ids, at = ck?.first ?: -1)
+            Body.acts.firstOrNull { it.re.containsMatchIn(x) }?.let { return Parsed(emptyList(), emptyList(), 0, startSport = it.id) }
+            return Parsed(emptyList(), emptyList(), 0, newTask = NewTask(nameOf(x, text), ck?.first ?: -1, 0, true)) }
+        return null
+    }
+
+    /** A readable name from what is left of the sentence, with its accents and capitals. */
+    private fun nameOf(s: String, text: String): String {
+        val orig = HashMap<String, String>(); text.split(WORDS).forEach { orig.putIfAbsent(Txt.norm(it), it) }
+        val w = s.split(' ').map { x -> x.trim { !it.isLetterOrDigit() } }.filter { it.isNotEmpty() && it !in NAME_SKIP }
+        if (w.size == 1) SPOKEN[w[0]]?.let { return it }
+        return Txt.cap(w.joinToString(" ") { orig[it] ?: it }).take(40)
     }
 
     private fun String.removePrefixRe(r: Regex) = r.replaceFirst(this, "")
@@ -75,12 +130,27 @@ class Parser(private val foods: FoodBook) {
         if (BEFORE.containsMatchIn(s)) { d = -2; s = BEFORE.replaceFirst(s, " ") }
         else if (ago != null) { d = -(ago.groupValues[1].toIntOrNull() ?: 0).coerceAtMost(3660); s = s.replaceFirst(ago.value, " ") }
         else if (YEST.containsMatchIn(s)) { d = -1; s = YEST.replaceFirst(s, " ") }
+        else if (dated(s, today)?.also { (x, n) -> s = x; d = n } != null) { DOW.getValue(lang).forEach { s = it.replaceFirst(s, " ") } }
         else {
             val i = DOW.getValue(lang).indexOfFirst { it.containsMatchIn(s) }
             if (i >= 0) { val back = (today.dayOfWeek.value % 7 - i + 7) % 7; d = -(if (back == 0) 7 else back); s = DOW.getValue(lang)[i].replaceFirst(s, " ") }
         }
         s = TODAY.replaceFirst(s, " ")
         return SP.replace(s, " ").trim() to d
+    }
+
+    /** "il 15 dicembre", "15/12/2026", "December 15", "il 15 dalle 9". Without a year, the last one gone by. */
+    private fun dated(s: String, today: LocalDate): Pair<String, Int>? {
+        fun out(m: MatchResult, day: Int, month: Int, year: Int?): Pair<String, Int>? {
+            val y = year?.let { if (it < 100) 2000 + it else it }
+            val x = runCatching { LocalDate.of(y ?: today.year, month, day) }.getOrNull()?.let { if (y == null && it.isAfter(today)) runCatching { it.minusYears(1) }.getOrNull() else it } ?: return null
+            val n = java.time.temporal.ChronoUnit.DAYS.between(today, x).toInt(); return if (n in -36500..0) s.replaceRange(m.range, " ") to n else null
+        }
+        DAY_MONTH.find(s)?.let { m -> return out(m, m.groupValues[1].toInt(), MONTHS.indexOfFirst { m.groupValues[2].startsWith(it) } % 12 + 1, m.groupValues[3].toIntOrNull()) }
+        MONTH_DAY.find(s)?.let { m -> return out(m, m.groupValues[2].toInt(), MONTHS.indexOfFirst { m.groupValues[1].startsWith(it) } % 12 + 1, m.groupValues[3].toIntOrNull()) }
+        SLASH.find(s)?.let { m -> return out(m, m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toIntOrNull()) }
+        THE_DAY.find(s)?.let { m -> val n = m.groupValues[1].toInt(); if (n !in 1..31) return null; var x = today; repeat(62) { if (x.dayOfMonth == n) return out(m, n, x.monthValue, x.year); x = x.minusDays(1) } }
+        return null
     }
 
     /* ---- money ---- */
@@ -109,16 +179,17 @@ class Parser(private val foods: FoodBook) {
     }
 
     /* ---- movement ---- */
-    private fun move(s: String, kg: Double): List<Entry> {
+    private fun move(s: String, kg: Double, whole: String, now: Int): List<Entry> {
         val o = ArrayList<Entry>(); val st = STEPS.find(s)
         if (st != null) o.add(Entry(kind = Entry.STEPS, steps = NODIGIT.replace(st.groupValues[1], "").toIntOrNull()?.coerceAtMost(200000) ?: 0))
         val a = Body.acts.mapNotNull { x -> x.re.find(s)?.let { it.range.first to x } }.minByOrNull { it.first }?.second ?: return o
         val d = DUR.find(s); val km = KM.find(s)?.let { Txt.num(it.groupValues[1]) } ?: 0.0
         var mn = d?.let { if (it.groupValues[3].isNotEmpty()) it.groupValues[3].toDouble() else Txt.num(it.groupValues[1]) * 60 + (it.groupValues[2].toDoubleOrNull() ?: 0.0) } ?: 0.0
+        val clock = TimeTalk.find(s, whole, now)?.takeIf { it.start >= 0 }; if (mn == 0.0 && clock != null) mn = clock.minutes.toDouble()
         if (mn == 0.0 && km == 0.0) return o
         if (mn == 0.0) mn = round(km / (Body.usual[a.id] ?: 6.0) * 60)
         mn = mn.coerceAtMost(1440.0)
-        if (mn > 0) o.add(Entry(kind = Entry.SPORT, act = a.id, minutes = Math.round(mn).toInt(), km = km, kcal = Math.round(Body.sport(a.id, mn, km, kg)).toInt()))
+        if (mn > 0) o.add(Entry(kind = Entry.SPORT, t = if (clock != null) clock.start + 1L else 0L, act = a.id, minutes = Math.round(mn).toInt(), km = km, kcal = Math.round(Body.sport(a.id, mn, km, kg)).toInt()))
         return o
     }
 
@@ -178,6 +249,18 @@ class Parser(private val foods: FoodBook) {
     }
 
     companion object {
+        private val NO_TASKS = TaskNames(emptyList())
+        private val SEP = Regex("[,;.]\\s*|\\b(?:e|ed|and|poi|then)\\s+"); private val ONLY_GLUE = Regex("(?:(?:ho|fatto|e|ed|and|i|did|di|a|al|alla|il|la|lo|l|un|una|1|su|the|of|on|in)?[\\s,.]*)*")
+        private const val LINK = "(?:(?:a|ad|al|alla|con|il|la|lo|l|le|i|the|timer|cronometro|il timer|attivita|activity|di|del|della|per|for|to|on)\\s+)*"
+        private val START = Regex("^(?:ho )?(?:inizia|iniziato|cominciato|iniziamo|inizio|avvia|comincia|parti|fai partire|start|begin)\\s+$LINK(.+)$"); private val STOP = Regex("^(?:ho )?(?:ferma|finito|terminato|fermati|stop|stoppa|termina|finisci|chiudi|interrompi|end|finish)(?:\\s+$LINK(.*))?$")
+        private val ALL = Regex("(?:tutto|tutti|tutte|all|everything|timer|cronometro|attivita)?")
+        private val NAME_SKIP = "ho fatto e ed and i di a al alla il la lo l le un una 1 su the of on in per for ho sono stato stata did was iniziato finito attivita activity timer dalle alle".split(' ').toSet()
+        private val SPOKEN = mapOf("lavorato" to "Lavoro", "studiato" to "Studio", "letto" to "Lettura", "cucinato" to "Cucina", "pulito" to "Pulizie", "guidato" to "Guida", "suonato" to "Musica", "dormito" to "Sonno", "worked" to "Work", "studied" to "Study", "read" to "Reading", "cooked" to "Cooking", "cleaned" to "Cleaning", "drove" to "Driving", "slept" to "Sleep")
+        private val MONTHS = listOf("gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic", "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+        private const val MN = "(gen(?:naio)?|feb(?:braio)?|mar(?:zo)?|apr(?:ile)?|mag(?:gio)?|giu(?:gno)?|lug(?:lio)?|ago(?:sto)?|set(?:tembre)?|ott(?:obre)?|nov(?:embre)?|dic(?:embre)?|january|february|march|april|may|june|july|august|september|october|november|december|jan|jun|jul|aug|sep|oct|dec)"
+        private val FIRST = Regex("\\bprimo (?=$MN\\b)")
+        private val DAY_MONTH = Regex("\\b(?:il |l |del |on |the )?(\\d{1,2})(?:st|nd|rd|th)? (?:of |di )?$MN\\b(?: (?:del )?(\\d{4}))?"); private val MONTH_DAY = Regex("\\b(?:on )?$MN (?:the )?(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (\\d{4}))?")
+        private val SLASH = Regex("\\b(?:il |on )?(?!(?:1/[2-4]|[23]/[34])\\b)(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?\\b"); private val THE_DAY = Regex("\\b(?:il|on the) (\\d{1,2})(?:st|nd|rd|th)?(?= *(?:$|,|ho\\b|i\\b|dalle\\b|dall\\b|from\\b))")
         private const val CUR = "(?:€|euros?|eur|\\$|dollars?|dollari|£|pounds?|sterline|chf|franchi)"
         private const val NM = "(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)"
         private const val PRICE_SRC = "(?:$NM\\s*$CUR|(?:€|\\$|£)\\s*$NM)"
