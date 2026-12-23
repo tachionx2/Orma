@@ -137,6 +137,23 @@ class Parser(private val foods: FoodBook) {
         return Txt.cap(w.joinToString(" ") { orig[it] ?: it }).take(40)
     }
 
+    private fun String.removePrefixRe(r: Regex) = r.replaceFirst(this, "")
+
+    /* ---- date ---- */
+    private fun whenDay(s0: String, today: LocalDate, lang: String): Pair<String, Int> {
+        var s = s0; var d = 0; val ago = AGO.find(s)
+        if (BEFORE.containsMatchIn(s)) { d = -2; s = BEFORE.replaceFirst(s, " ") }
+        else if (ago != null) { d = -(ago.groupValues[1].toIntOrNull() ?: 0).coerceAtMost(3660); s = s.replaceFirst(ago.value, " ") }
+        else if (YEST.containsMatchIn(s)) { d = -1; s = YEST.replaceFirst(s, " ") }
+        else if (dated(s, today)?.also { (x, n) -> s = x; d = n } != null) { DOW.getValue(lang).forEach { s = it.replaceFirst(s, " ") } }
+        else {
+            val i = DOW.getValue(lang).indexOfFirst { it.containsMatchIn(s) }
+            if (i >= 0) { val back = (today.dayOfWeek.value % 7 - i + 7) % 7; d = -(if (back == 0) 7 else back); s = DOW.getValue(lang)[i].replaceFirst(s, " ") }
+        }
+        s = TODAY.replaceFirst(s, " ")
+        return SP.replace(s, " ").trim() to d
+    }
+
     /** "il 15 dicembre", "15/12/2026", "December 15", "il 15 dalle 9". Without a year, the last one gone by. */
     private fun dated(s: String, today: LocalDate): Pair<String, Int>? {
         fun out(m: MatchResult, day: Int, month: Int, year: Int?): Pair<String, Int>? {

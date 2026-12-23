@@ -90,7 +90,8 @@ class Report(val title: String, val a: LocalDate, val b: LocalDate, what: String
     private fun move(): Part {
         val ds = Periods.dates(a, b, today).map { it to led.day(it) }; val steps = ds.sumOf { it.second.steps }; val walked = ds.count { it.second.steps > 0 }
         val l = Store.entries.filter { it.kind == Entry.SPORT && inside(it) }.sortedBy { it.t }; val mins = l.sumOf { it.minutes }
-        fun name(id: String) = Body.act(id)?.name(Store.s.lang) ?: id; fun km(d: Day) = Body.stepKm(d.steps, d.fast, me) + d.km
+        fun name(id: String) = Body.act(id)?.name(Store.s.lang) ?: id
+        fun km(d: Day) = Body.stepKm(d.steps, d.fast, me) + d.km
         val by = l.groupBy { it.act }.map { (k, x) -> Triple(name(k), x.sumOf { it.minutes }, x.sumOf { it.kcal }) }.sortedByDescending { it.second }
         return Part(t("Movimento", "Movement"), listOf(t("Passi", "Steps") to num(steps.toDouble()), t("Media nei giorni con passi", "Average on days with steps") to num(if (walked > 0) steps.toDouble() / walked else 0.0), t("Chilometri", "Kilometres") to num(ds.sumOf { km(it.second) }, 1),
             t("kcal attive", "Active kcal") to num(ds.sumOf { it.second.burn(me) }), t("Minuti di sport", "Minutes of sport") to num(mins.toDouble())), listOf(
