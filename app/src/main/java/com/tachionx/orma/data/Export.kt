@@ -122,7 +122,7 @@ class Report(val title: String, val a: LocalDate, val b: LocalDate, what: String
             for (tb in part.tables) {
                 if (tb.rows.isEmpty()) continue
                 val right = tb.rows[0].map { it.n != null && it.f != 3 }       // numbers line up on the right
-                fun row(cells: List<String>, size: Float, b: Boolean, c: Int) { var x = m; cells.forEachIndexed { i, s -> val cwi = tb.w[i] * cw; if (right[i]) txt(s, x + cwi, size, b, true, c) else txt(s, x, size, b, false, c, cwi - 6); x += cwi } }
+                fun row(cells: List<String>, size: Float, b: Boolean, c: Int) { var x = m; cells.forEachIndexed { i, s -> val cwi = tb.w[i] * cw; val gap = if (i > 0 && right[i - 1]) 12f else 0f; if (right[i]) txt(s, x + cwi, size, b, true, c) else txt(s, x + gap, size, b, false, c, cwi - 6 - gap); x += cwi } }
                 y += 18; need(64f); txt(tb.name, m, 13f, true); y += 18; row(tb.head, 9f, true, Color.DKGRAY); line(); y += 16
                 tb.rows.forEach { r -> need(16f); row(r.map { it.s }, 10f, false, Color.BLACK); y += 15 }
             }
