@@ -135,8 +135,9 @@ fun exportName(r: Range, a: LocalDate, b: LocalDate) = if (r == Range.DAY) a.toS
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun PickDate(d: LocalDate, close: () -> Unit, on: (LocalDate) -> Unit) {
     val max = Store.today().toEpochDay() * 86400000L
-    val s = rememberDatePickerState(d.toEpochDay() * 86400000L, yearRange = 2000..Store.today().year, selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= max })
-    InLang { DatePickerDialog(close, { TextButton({ s.selectedDateMillis?.let { on(LocalDate.ofEpochDay(it / 86400000L)) }; close() }) { T("OK", w = FontWeight.SemiBold) } }, dismissButton = { TextButton(close) { T(tr("Annulla", "Cancel")) } }) { DatePicker(s) } }
+    InLang {
+        val s = rememberDatePickerState(d.toEpochDay() * 86400000L, yearRange = 2000..Store.today().year, selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= max })
+    DatePickerDialog(close, { TextButton({ s.selectedDateMillis?.let { on(LocalDate.ofEpochDay(it / 86400000L)) }; close() }) { T("OK", w = FontWeight.SemiBold) } }, dismissButton = { TextButton(close) { T(tr("Annulla", "Cancel")) } }) { InLang { DatePicker(s) } } }
 }
 
 /** Value of each bar: sums, or the mean of the days that have data. */
