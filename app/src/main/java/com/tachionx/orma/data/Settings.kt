@@ -9,6 +9,8 @@ data class Settings(
     val nMoney: Boolean = false, val nFood: Boolean = false, val nSit: Boolean = false, val sitMin: Int = 60, val nEvening: Boolean = false,
     val runAct: String = "", val runStart: Long = 0, val runSteps: Int = 0,
     val lastBackup: Long = 0, val backupSnooze: Long = 0, val pocket: Boolean = true,
+    /** Off unless asked for: a monthly cap for each category (cents) and the history of one category alone. */
+    val byCat: Boolean = false, val caps: Map<String, Long> = emptyMap(),
 ) {
     fun json() = JSONObject().apply {
         put("setUp", setUp); put("lang", lang); put("theme", theme); put("start", start); put("first", first)
@@ -17,6 +19,7 @@ data class Settings(
         put("nMoney", nMoney); put("nFood", nFood); put("nSit", nSit); put("sitMin", sitMin); put("nEvening", nEvening)
         put("runAct", runAct); put("runStart", runStart); put("runSteps", runSteps)
         put("lastBackup", lastBackup); put("backupSnooze", backupSnooze); put("pocket", pocket)
+        put("byCat", byCat); put("caps", JSONObject().also { o -> caps.forEach { (k, v) -> o.put(k, v) } })
     }
     companion object {
         fun of(j: JSONObject): Settings { val d = Settings(); val m = d.me; return Settings(
@@ -25,6 +28,7 @@ data class Settings(
             j.optBoolean("addBurned", true), j.optInt("stepGoal", d.stepGoal), j.optBoolean("trackSteps"),
             j.optBoolean("nMoney"), j.optBoolean("nFood"), j.optBoolean("nSit"), j.optInt("sitMin", d.sitMin), j.optBoolean("nEvening"),
             j.optString("runAct"), j.optLong("runStart"), j.optInt("runSteps"),
-            j.optLong("lastBackup"), j.optLong("backupSnooze"), j.optBoolean("pocket", true)) }
+            j.optLong("lastBackup"), j.optLong("backupSnooze"), j.optBoolean("pocket", true),
+            j.optBoolean("byCat"), j.optJSONObject("caps")?.let { o -> o.keys().asSequence().filter { o.optLong(it) > 0 }.associateWith { o.optLong(it) } } ?: emptyMap()) }
     }
 }

@@ -118,7 +118,9 @@ object Store {
 
     fun putCat(c: Category) { db.put(c); cats = db.categories(); touch() }
     fun canDelete(id: String) = id != "altro" && entries.none { it.kind == Entry.MONEY && it.cat == id }
-    fun deleteCat(id: String) { if (canDelete(id)) { db.deleteCategory(id); cats = db.categories(); learned = db.learned(); touch() } }
+    fun deleteCat(id: String) { if (canDelete(id)) { db.deleteCategory(id); cats = db.categories(); learned = db.learned(); if (id in s.caps) set(s.copy(caps = s.caps - id)) else touch() } }
+    /** The most to spend on a category in a month, in cents; nothing or zero takes the cap away. */
+    fun cap(id: String, cents: Long) = set(s.copy(caps = if (cents > 0) s.caps + (id to cents) else s.caps - id))
     fun catName(id: String): String {
         if (id == Cats.INCOME) return if (s.lang == "it") "Entrata" else "Income"
         val c = cats.firstOrNull { it.id == id }; if (c != null && c.name.isNotEmpty()) return c.name

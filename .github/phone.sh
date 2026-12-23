@@ -35,6 +35,9 @@ adb shell am force-stop $P; adb shell am start -W -n $A --es demo en; shot 19_en
 adb shell wm density 540; adb shell settings put system font_scale 1.3; adb shell am force-stop $P; adb shell am start -W -n $A --es demo it; shot 23_piccolo 6; tapt "Soldi"; shot 24_piccolo_soldi; tapt "Movimento"; shot 25_piccolo_mov; tapt "Tempo"; shot 28_piccolo_tempo
 adb shell "am start -n $A --es say 'speso 12 euro di benzina, mangiato prosciutto crudo e mozzarella e corso 30 minuti'"; shot 26_piccolo_frase 3; adb shell input swipe 500 1700 500 300 300; shot 27_piccolo_frase 1
 adb shell wm density reset; adb shell settings put system font_scale 1.0
+adb shell am force-stop $P; adb shell am start -W -n $A --es demo it --ez bycat true; sleep 5; tapt "Soldi"; tapt "Mese"; adb shell input swipe 500 1700 500 700 300; shot 60_tetti 2
+tapt "^Bar e ristoranti"; shot 61_categoria 2; tapt "Tetto al mese"; adb shell input text "150"; shot 62_tetto 2; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1500 500 500 300; shot 63_storico 2; adb shell input keyevent 4; shot 64_dopo 2
+tapt "Impostazioni"; shot 65_opzione 2; adb shell input keyevent 4; sleep 1
 adb logcat -d -b crash > shots/crash_debug.txt
 adb uninstall $P; adb logcat -c; adb install dbg/release.apk; for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $A | grep TotalTime; done > shots/avvio.txt; shot 21_release 3; adb shell input swipe 500 1800 500 300 200; tapt "Start"; tapt "Inizia"; shot 22_release_oggi 3; tapt "Time"; shot 29_release_tempo 2; tapt "Work"; shot 29b_release_creata 2; tapt "Start Work"; shot 29c_release_avviata 3
 adb logcat -d -b crash > shots/crash_release.txt; adb logcat -d | grep -iE "$P|AndroidRuntime" | tail -60 > shots/log.txt; true

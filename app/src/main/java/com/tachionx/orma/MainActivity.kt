@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         if (i?.action == VOICE) { wantVoice = true; i.action = Intent.ACTION_MAIN }
         if (i?.action == TIME) { toTime = true; i.action = Intent.ACTION_MAIN }
         // test builds only: sample data and a sentence can be passed in from outside
-        if (BuildConfig.PROBE) { if (i?.hasExtra("demo") == true) Demo.fill(i.getStringExtra("demo") ?: "it"); i?.getStringExtra("say")?.let { said = it }; i?.getStringExtra("photo")?.let { shown = it }; if (i?.hasExtra("probe") == true) lifecycleScope.launch { Demo.probe(this@MainActivity) } }
+        if (BuildConfig.PROBE) { if (i?.hasExtra("demo") == true) Demo.fill(i.getStringExtra("demo") ?: "it"); if (i?.getBooleanExtra("bycat", false) == true) Store.set(Store.s.copy(byCat = true, caps = mapOf("carburante" to 8000L, "regali" to 5000L))); i?.getStringExtra("say")?.let { said = it }; i?.getStringExtra("photo")?.let { shown = it }; if (i?.hasExtra("probe") == true) lifecycleScope.launch { Demo.probe(this@MainActivity) } }
     }
     override fun onResume() { super.onResume(); Steps.start(this); lifecycleScope.launch { Steps.subscribe(this@MainActivity); while (true) { Store.newDay(); Steps.sync(this@MainActivity); delay(60000) } }.also { job = it }; Alerts.schedule(this); Alerts.timers(this); Pocket.start(this) }
     private var job: kotlinx.coroutines.Job? = null

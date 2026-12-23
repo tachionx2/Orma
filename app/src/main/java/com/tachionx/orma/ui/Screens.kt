@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -168,6 +169,7 @@ internal fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().d
     val v = remember(Store.rev, r, a, nav.net) { series(r, k, false, { e -> if (e.kind != Entry.MONEY) 0.0 else if (nav.net) e.amount.toDouble() else if (e.amount < 0 && e.cat !in fixed) -e.amount.toDouble() else 0.0 }, { 0.0 }) { d -> (if (nav.net) d.income - d.expense else d.expense - d.fixed).toDouble() } }
     val now = Store.budget(); val prev = Store.budget(now.from.minusDays(1)); val free = max(0L, Store.amountFor(Ledger.monthOf(minOf(today, b.minusDays(1)), Store.s.first).first) - max(now.fixed, prev.fixed)).toDouble()
     val goal = if (nav.net) 0.0 else when (r) { Range.DAY -> 0.0; Range.WEEK, Range.MONTH -> free / 30.4; Range.QUARTER -> free * 12 / 52; Range.YEAR -> free }
+    val deep = Store.s.byCat; var cat by remember { mutableStateOf<String?>(null) }
     val budgets = remember(Store.rev, today) { (0L..11L).map { now.from.minusMonths(it) }.filter { Store.amountFor(it) > 0 }.map { it to Store.budget(it.plusMonths(1).minusDays(1)) }.filter { it.second.spent > 0 } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Field0(nav, pal.money, a, b, k, if (nav.sel in v.indices) Fmt.eur(v[nav.sel].toLong()) else if (nav.net) (if (net > 0) "+" else "") + Fmt.eur0(net.toDouble()) else Fmt.eur0(exp.toDouble()), if (nav.net) tr("Risultato", "Profit or loss") else tr("Spesi", "Spent"), v, goal, true, { Fmt.eur0(it) }, Store.s.first) { Seg(listOf(tr("Spese", "Spending"), tr("Risultato", "Profit/loss")), if (nav.net) 1 else 0, Modifier.padding(top = 14.dp)) { nav.net = it == 1; nav.sel = -1 } } }
@@ -176,8 +178,16 @@ internal fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().d
             Three(tr("Entrate", "Income") to Fmt.eur0(inc.toDouble()), tr("Uscite", "Expenses") to Fmt.eur0(exp.toDouble()), tr("Risultato", "Profit or loss") to (if (net > 0) "+" else "") + Fmt.eur0(net.toDouble()))
             Row(pad.fillMaxWidth().padding(vertical = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { T(tr("Risorse attuali", "Current resources")); T(Fmt.eur(now.balance), size = 20, w = FontWeight.Bold) }; Box(pad) { Rule() }
         }
-        val by = list.filter { it.amount < 0 }.groupBy { it.cat }.map { (c, l) -> c to -l.sumOf { it.amount } }.sortedByDescending { it.second }
-        if (by.isNotEmpty()) item { Column(pad) { Head(tr("Dove vanno", "Where it goes")); by.forEach { (c, x) -> Meter(Store.catName(c), "${Fmt.eur0(x.toDouble())}, ${Fmt.n(x * 100.0 / exp)}%", x.toDouble() / by[0].second, pal.money) } } }
+        val spent = list.filter { it.amount < 0 }.groupBy { it.cat }.map { (c, l) -> c to -l.sumOf { it.amount } }.sortedByDescending { it.second }
+        // Caps are monthly: they show on a month, a quarter and a year, and a capped category is listed even before anything is spent.
+        val caps = if (deep) Store.s.caps else emptyMap(); val months = when (r) { Range.MONTH -> 1; Range.QUARTER -> 3; Range.YEAR -> 12; else -> 0 }
+        val by = if (months == 0) spent else spent + caps.keys.filter { c -> spent.none { it.first == c } && Store.cats.any { it.id == c } }.map { it to 0L }
+        if (by.isNotEmpty()) item { Column(pad) { Head(tr("Dove vanno", "Where it goes")); val top = max(1L, by[0].second)
+            by.forEach { (c, x) -> val cap = (caps[c] ?: 0L) * months
+                Box(if (deep) Modifier.clickable(onClickLabel = tr("Tetto e storico", "Cap and history"), role = Role.Button) { cat = c } else Modifier) {
+                    if (cap > 0) Meter(Store.catName(c), "${Fmt.eur0(x.toDouble())} / ${Fmt.eur0(cap.toDouble())}", x.toDouble() / cap, if (x > cap) pal.food else pal.money)
+                    else Meter(Store.catName(c), "${Fmt.eur0(x.toDouble())}, ${Fmt.n(x * 100.0 / max(1L, exp))}%", x.toDouble() / top, pal.money) } }
+            if (deep) Dim(tr("Tocca una categoria per il tetto al mese e lo storico.", "Tap a category for its monthly cap and history."), Modifier.padding(top = 6.dp)) } }
         if (r == Range.MONTH || r == Range.QUARTER || r == Range.YEAR) {
             val ms = budgets
             if (ms.isNotEmpty()) item { Column(pad) { Head(tr("Budget mese per mese", "Budget month by month")); ms.forEach { (m, x) -> Meter(title(Range.MONTH, 0, m, m.plusMonths(1)), "${Fmt.eur0(x.spent.toDouble())} / ${Fmt.eur0(x.budget.toDouble())}", x.spent.toDouble() / x.budget, if (x.spent > x.budget) pal.food else pal.money) } } }
@@ -185,6 +195,28 @@ internal fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().d
         item { Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Movimenti", "Transactions")); ExportMenu { all, pdf -> export(all, pdf, a, b, exportName(r, a, b)) } }
             if (list.isEmpty()) Dim(tr("Nessun movimento in questo periodo.", "No transactions in this period."), pad) }
         rows(list, open)
+    }
+    cat?.let { c -> CatSheet(c, list.filter { it.cat == c && it.amount < 0 }, title(r, nav.off, a, b), open) { cat = null } }
+}
+
+/** One category alone, only with the option on: its monthly cap, the last twelve months and what it took in the period shown. */
+@Composable private fun CatSheet(id: String, here: List<Entry>, period: String, open: (List<Long>) -> Unit, close: () -> Unit) {
+    val first = Store.s.first; val cap = Store.s.caps[id] ?: 0L; val from = Ledger.monthOf(Store.today(), first).first
+    val months = remember(Store.rev, id, from) { val l = Store.ledger(); val by = Store.entries.filter { it.kind == Entry.MONEY && it.cat == id && it.amount < 0 }.groupBy { Ledger.monthOf(l.dateOf(it.t), first).first }
+        (0L..11L).map { from.minusMonths(it) }.map { m -> m to -(by[m]?.sumOf { it.amount } ?: 0L) }.dropLastWhile { it.second == 0L } }
+    Sheet(close) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Icon(catIcon(id), null, Modifier.size(26.dp)); T(Store.catName(id), size = 24, w = FontWeight.Bold) }
+        Field(tr("Tetto al mese", "Monthly cap"), tr("Vuoto: nessun tetto", "Empty: no cap")) { Num("cap$id", cap / 100.0, "€", tr("Tetto al mese", "Monthly cap"), blankZero = true, money = true) { if (it >= 0 && it < 1e7) Store.cap(id, Math.round(it * 100)) } }
+        Rule(); Head(tr("Mese per mese", "Month by month"))
+        if (months.isEmpty()) Dim(tr("Nessuna spesa negli ultimi 12 mesi.", "Nothing spent in the last 12 months.")) else {
+            val top = max(1L, max(cap, months.maxOf { it.second }))
+            months.forEach { (m, x) -> Meter(title(Range.MONTH, 0, m, m.plusMonths(1)), if (cap > 0) "${Fmt.eur0(x.toDouble())} / ${Fmt.eur0(cap.toDouble())}" else Fmt.eur0(x.toDouble()), x.toDouble() / top, if (cap in 1 until x) pal.food else pal.money) }
+            val over = months.count { cap in 1 until it.second }
+            Dim(tr("Media: ${Fmt.eur0(months.sumOf { it.second }.toDouble() / months.size)} al mese", "Average: ${Fmt.eur0(months.sumOf { it.second }.toDouble() / months.size)} a month") + if (cap > 0) tr(". Sopra il tetto in $over mesi su ${months.size}.", ". Over the cap in $over of ${months.size} months.") else ".", Modifier.padding(top = 8.dp))
+        }
+        Head(period); if (here.isEmpty()) Dim(tr("Nessuna spesa in questo periodo.", "Nothing spent in this period."))
+        Column(Modifier.layout { m, c -> val e = 20.dp.roundToPx(); val p = m.measure(c.copy(maxWidth = c.maxWidth + 2 * e, minWidth = c.minWidth + 2 * e)); layout(p.width - 2 * e, p.height) { p.place(-e, 0) } }) { here.take(40).forEach { e -> Row0(e) { close(); open(listOf(e.id)) } } }
+        if (here.size > 40) Dim(tr("E altri ${here.size - 40}: li trovi in Movimenti.", "And ${here.size - 40} more: see Transactions."), Modifier.padding(top = 6.dp))
     }
 }
 
