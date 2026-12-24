@@ -13,7 +13,9 @@ data class Note(val id: String, val text: String, val at: Long, val lead: Int = 
     /** 0 once; 1 every day, 5 Monday to Friday, 7 every week, 14 every two weeks, 30 every month, 365 every year. Then [at] is the next time it comes. */
     val every: Int = 0,
     /** For a weekly rhythm on several days: the weekdays, bit 0 Monday. [until] is the last day of the series, 0 for no end. */
-    val days: Int = 0, val until: Long = 0)
+    val days: Int = 0, val until: Long = 0,
+    /** [step] makes it every second, third… day, week, month or year. [nth] with a monthly rhythm keeps it on the first to fourth (1 to 4) or last (5) such weekday. */
+    val step: Int = 1, val nth: Int = 0)
 /** [times] are minutes from midnight, every day. */
 data class Med(val id: String, val name: String, val times: List<Int>, val on: Boolean = true)
 
@@ -39,19 +41,28 @@ object Plan {
      * The day a repeated reminder comes again after [d]. [days] is a set of weekdays (bit 0 Monday) for a weekly rhythm kept on
      * more than one day; with a two-week rhythm the whole set comes every other week.
      */
-    fun after(d: LocalDate, every: Int, days: Int = 0): LocalDate {
+    fun after(d: LocalDate, every: Int, days: Int = 0, step: Int = 1, nth: Int = 0): LocalDate {
+        val n = step.coerceIn(1, 99).toLong(); val weeks = if (every == 14) 2L else n
         val mask = if (every == 5) 31 else if (every == 7 || every == 14) days and 127 else 0
         if (mask != 0) { fun has(x: LocalDate) = mask shr (x.dayOfWeek.value - 1) and 1 == 1
             var x = d.plusDays(1); while (x.dayOfWeek.value != 1) { if (has(x)) return x; x = x.plusDays(1) }
-            if (every == 14) x = x.plusWeeks(1); repeat(7) { if (has(x)) return x; x = x.plusDays(1) } }
-        return when (every) { 7 -> d.plusDays(7); 14 -> d.plusDays(14); 30 -> d.plusMonths(1); 365 -> d.plusYears(1); else -> d.plusDays(1) }
+            if (every != 5) x = x.plusWeeks(weeks - 1); repeat(7) { if (has(x)) return x; x = x.plusDays(1) } }
+        return when (every) { 7, 14 -> d.plusWeeks(weeks); 30 -> if (nth != 0) nthDay(d.withDayOfMonth(1).plusMonths(n), d.dayOfWeek, nth) else d.plusMonths(n); 365 -> d.plusYears(n); else -> d.plusDays(n) }
     }
+    /** The [nth] given weekday of the month of [month]: 1 to 4, or 5 for the last one. */
+    fun nthDay(month: LocalDate, dow: DayOfWeek, nth: Int): LocalDate {
+        var x = month.withDayOfMonth(1); while (x.dayOfWeek != dow) x = x.plusDays(1)
+        var k = 1; while (k < nth && x.plusDays(7).month == x.month) { x = x.plusDays(7); k++ }
+        return x
+    }
+    /** Which one of its month a day is: 1 to 4, or 5 when it is the last of that weekday. */
+    fun nthOf(d: LocalDate, last: Boolean = false): Int = if (d.plusDays(7).month != d.month && (last || d.dayOfMonth > 28)) 5 else ((d.dayOfMonth - 1) / 7 + 1).coerceAtMost(4)
     fun key(med: String, day: Long, minute: Int) = "$med|$day|$minute"
 }
 
 /** "ricordami di chiamare il medico domani alle 10": what to remember, and when. */
 object Remind {
-    class Said(val text: String, val day: LocalDate, val minute: Int, val timed: Boolean, val every: Int = 0, val days: Int = 0, val until: Long = 0)
+    class Said(val text: String, val day: LocalDate, val minute: Int, val timed: Boolean, val every: Int = 0, val days: Int = 0, val until: Long = 0, val step: Int = 1, val nth: Int = 0)
 
     private val I = setOf(RegexOption.IGNORE_CASE)
     private val LEAD = Regex("^\\s*(?:per favore[, ]+|please[, ]+)?(?:ricordami|ricordati|ricordarmi|ricorda|promemoria|memo|remind me|reminder|remember)\\b[:, ]*(?:(?:di|che|to|that|about)\\b ?)?", I)
@@ -85,10 +96,15 @@ object Remind {
     private const val PLURAL = "mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays"
     private const val AND = "(?:\\s*,\\s*(?:e\\s+|ed\\s+|and\\s+)?|\\s+(?:e|ed|and)\\s+|\\s*&\\s*)"
     private val EACH_LIST = Regex("\\b(?:(?:$EACH|il)\\s+(?:$ANY_DOW)(?:$AND(?:(?:il|ogni|every|i|tutti\\s+i|on)\\s+)?(?:$ANY_DOW))+|(?:on\\s+)?(?:$PLURAL)(?:$AND(?:on\\s+)?(?:$PLURAL))+)\\b", I)
+    private val BARE_LIST = Regex("\\b(?:(?:on|il|di|i)\\s+)?(?:$ANY_DOW)(?:$AND(?:(?:il|on|i)\\s+)?(?:$ANY_DOW))+\\b", I)
     private val DOW_NAME = listOf("luned[iì]|monday", "marted[iì]|tuesday", "mercoled[iì]|wednesday", "gioved[iì]|thursday", "venerd[iì]|friday", "sabat[oi]|saturday", "domenic|sunday").map { Regex("\\b(?:$it)", I) }
     private val EACH_2W = Regex("\\b(?:$EACH\\s+(?:due|2|two)\\s+(?:settimane|weeks)|every\\s+(?:other|second)\\s+week|a\\s+settimane\\s+alterne|una\\s+settimana\\s+s[iì]\\s+e\\s+una\\s+no|biweekly|fortnightly|every\\s+fortnight)\\b", I)
     private val EACH_2DOW = listOf("luned[iì]|monday", "marted[iì]|tuesday", "mercoled[iì]|wednesday", "gioved[iì]|thursday", "venerd[iì]|friday", "sabat[oi]|saturday", "domenic(?:a|he)|sunday")
         .map { Regex("\\b(?:ogni\\s+(?:due|2)|every\\s+(?:other|second))\\s+(?:$it)\\b", I) }
+    private val EACH_N = Regex("\\b$EACH\\s+(\\d{1,2}|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|two|three|four|five|six|seven|eight|nine|ten)\\s+(giorni|days|settimane|weeks|mesi|months|anni|years)\\b", I)
+    private val EACH_OTHER = Regex("\\b(?:every\\s+(?:other|second)\\s+(day|month|year)|a\\s+(giorni|mesi|anni)\\s+altern[ie])\\b", I)
+    private const val ORD = "primo|prima|secondo|seconda|terzo|terza|quarto|quarta|ultimo|ultima|first|second|third|fourth|last|1°|2°|3°|4°|1st|2nd|3rd|4th"
+    private val NTH = Regex("(?<![\\p{L}\\d])(?:($EACH)\\s+|il\\s+|l['’]\\s?|(?:on\\s+)?the\\s+)?($ORD)\\s+(luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b(\\s+(?:del\\s+mese|di\\s+(?:ogni|ciascun)\\s+mese|of\\s+(?:the|every|each)\\s+month)\\b)?", I)
     private const val TO = "(?:fino\\s+al?(?:l['’])?|until|till)"
     private val UNTIL_DM = Regex("\\b$TO\\s*(?:il\\s+|the\\s+)?(\\d{1,2})(?:st|nd|rd|th|°|º)?\\s+(?:di\\s+|of\\s+)?($MONTHS)\\b(?:\\s+(\\d{4}))?", I)
     private val UNTIL_MD = Regex("\\b(?:until|till)\\s+($MONTHS)\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4}))?", I)
@@ -116,7 +132,7 @@ object Remind {
     fun parse(raw: String, today: LocalDate, nowMin: Int): Said? {
         val lead = LEAD.find(raw) ?: return null
         var s = raw.substring(lead.range.last + 1); val whole = s
-        var day: LocalDate? = null; var minute = -1; var plus = -1; var every = 0; var want: DayOfWeek? = null; var hint = -1; var mask = 0; var until: LocalDate? = null; var span: Pair<Int, String>? = null
+        var day: LocalDate? = null; var minute = -1; var plus = -1; var every = 0; var want: DayOfWeek? = null; var hint = -1; var mask = 0; var until: LocalDate? = null; var span: Pair<Int, String>? = null; var step = 1; var nth = 0
         fun take(r: Regex): MatchResult? = r.find(s)?.also { s = s.substring(0, it.range.first) + " " + s.substring(it.range.last + 1) }
 
         take(IN_HALF)?.let { plus = 30 }
@@ -125,9 +141,18 @@ object Remind {
         if (plus >= 0) { val t = nowMin + plus.coerceIn(1, 60 * 24 * 30); day = today.plusDays((t / 1440).toLong()); minute = t % 1440 }
         else {
             // "ogni mercoledì", "tutti i giorni", "every weekday": it comes back until it is deleted
-            val two = take(EACH_2W) != null
+            // "ogni 3 settimane", "ogni 2 giorni", "every 6 months": the rhythm with its own pace
+            var unit = 0; take(EACH_N)?.let { step = num(it.groupValues[1]).coerceIn(1, 99); val u = it.groupValues[2].lowercase(); unit = if (u.startsWith("giorn") || u.startsWith("day")) 1 else if (u.startsWith("sett") || u.startsWith("week")) 7 else if (u.startsWith("mes") || u.startsWith("month")) 30 else 365 }
+            if (unit == 0) take(EACH_OTHER)?.let { step = 2; val u = (it.groupValues[1] + it.groupValues[2]).lowercase(); unit = if (u.startsWith("giorn") || u == "day") 1 else if (u.startsWith("mes") || u == "month") 30 else 365 }
+            // "il primo lunedì del mese", "l'ultimo venerdì di ogni mese"
+            NTH.find(s)?.let { m -> if (m.groupValues[1].isNotEmpty() || m.groupValues[4].isNotEmpty() || EACH_MONTH.containsMatchIn(s) || unit == 30) { val o = m.groupValues[2].lowercase()
+                nth = when { o.startsWith("prim") || o == "first" || o.startsWith("1") -> 1; o.startsWith("second") || o.startsWith("2") -> 2; o.startsWith("terz") || o == "third" || o.startsWith("3") -> 3; o.startsWith("quart") || o == "fourth" || o.startsWith("4") -> 4; else -> 5 }
+                want = DayOfWeek.of(DOW_NAME.indexOfFirst { it.containsMatchIn(m.groupValues[3]) } + 1); every = 30; take(NTH); take(EACH_MONTH) } }
+            val two = every == 0 && unit == 0 && take(EACH_2W) != null
             EACH_LIST.find(s)?.let { m -> var k = 0; DOW_NAME.forEachIndexed { i, r -> if (r.containsMatchIn(m.value)) k = k or (1 shl i) }; if (Integer.bitCount(k) >= 2) { mask = k; every = 7; take(EACH_LIST) } }
-            if (every == 0) for ((i, r) in EACH_2DOW.withIndex()) if (take(r) != null) { every = 14; want = DayOfWeek.of(i + 1); break }
+            // after "ogni 2 settimane" the days need no "ogni" of their own: "il lunedì e il venerdì"
+            if (mask == 0 && every == 0 && (unit == 7 || two)) BARE_LIST.find(s)?.let { m -> var k = 0; DOW_NAME.forEachIndexed { i, r -> if (r.containsMatchIn(m.value)) k = k or (1 shl i) }; if (Integer.bitCount(k) >= 2) { mask = k; every = 7; take(BARE_LIST) } }
+            if (every == 0) for ((i, r) in EACH_2DOW.withIndex()) if (take(r) != null) { every = 7; step = 2; want = DayOfWeek.of(i + 1); break }
             if (every == 0) for ((i, r) in EACH_DOW.withIndex()) if (take(r) != null) { every = 7; want = DayOfWeek.of(i + 1); break }
             if (every == 0 && take(WORKDAYS) != null) every = 5
             if (every == 0) take(EACH_DAY)?.let { every = 1; val w = it.value.lowercase(); hint = if ("matt" in w || "morning" in w) 540 else if ("ser" in w || "evening" in w || "nott" in w || "night" in w) 1200 else if ("pomerigg" in w || "afternoon" in w) 900 else -1 }
@@ -135,7 +160,8 @@ object Remind {
             if (every == 0) EACH_DOM.find(s)?.let { m -> val n = m.groupValues[1].toInt(); if (n in 1..31) { every = 30; var d = runCatching { today.withDayOfMonth(n) }.getOrNull(); if (d == null || d.isBefore(today)) d = runCatching { today.plusMonths(1).withDayOfMonth(n) }.getOrNull(); day = d; take(EACH_DOM) } }
             if (every == 0 && take(EACH_MONTH) != null) every = 30
             if (every == 0 && take(EACH_YEAR) != null) every = 365
-            if (two) every = 14
+            if (two) { every = 7; step = 2 }
+            if (unit != 0 && (every == 0 || every == unit)) every = unit else if (unit != 0) step = 1
             if (every > 0) {      // "fino al 30 giugno", "per 3 mesi": where the series stops
                 fun ymd(d: Int, m: Int, y: Int?): LocalDate? = runCatching { LocalDate.of(y?.let { if (it < 100) 2000 + it else it } ?: today.year, m, d) }.getOrNull()?.let { if (y == null && it.isBefore(today)) it.plusYears(1) else it }
                 fun mon(w: String) = MONTH_LIST.indexOf(w.lowercase()) % 12 + 1
@@ -184,6 +210,8 @@ object Remind {
         }
         val timed = minute >= 0
         if (every > 0) { if (minute < 0) minute = if (hint >= 0) hint else 540
+            if (nth != 0) want?.let { w -> var mth = today.withDayOfMonth(1); var d = Plan.nthDay(mth, w, nth); var k = 0
+                while ((d.isBefore(today) || d == today && minute <= nowMin) && k++ < 24) { mth = mth.plusMonths(1); d = Plan.nthDay(mth, w, nth) }; day = d; want = null }
             val set = if (mask != 0) mask else want?.let { 1 shl (it.value - 1) } ?: 0
             if (set != 0) { var d = if (minute > nowMin) today else today.plusDays(1); while (set shr (d.dayOfWeek.value - 1) and 1 == 0) d = d.plusDays(1); day = d }
             if (every == 5 && day == null) { var d = if (minute > nowMin) today else today.plusDays(1); while (d.dayOfWeek.value > 5) d = d.plusDays(1); day = d } }
@@ -191,6 +219,6 @@ object Remind {
         if (minute < 0) minute = if (day == null || day == today) ((nowMin + 60 + 4) / 5 * 5).let { if (it >= 1440) { day = today.plusDays(1); 540 } else it } else 540
         var t = s; repeat(3) { t = TAIL.replace(EDGE.replace(SP.replace(t, " "), ""), "") }; t = HEAD.replace(t, "")
         span?.let { (n, u) -> val d0 = day ?: today; until = (if (u.startsWith("giorn") || u.startsWith("day")) d0.plusDays(n.toLong()) else if (u.startsWith("sett") || u.startsWith("week")) d0.plusWeeks(n.toLong()) else if (u.startsWith("mes") || u.startsWith("month")) d0.plusMonths(n.toLong()) else d0.plusYears(n.toLong())).minusDays(1) }
-        return Said(Txt.cap(t.trim()), day ?: today, minute, timed, every, if (Integer.bitCount(mask) >= 2) mask else 0, until?.toEpochDay() ?: 0)
+        return Said(Txt.cap(t.trim()), day ?: today, minute, timed, every, if (Integer.bitCount(mask) >= 2) mask else 0, until?.toEpochDay() ?: 0, if (every in setOf(1, 7, 30, 365)) step else 1, if (every == 30) nth else 0)
     }
 }

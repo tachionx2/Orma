@@ -49,11 +49,20 @@ fun saveNote(c: Context, n0: Note) {
 fun dropNote(c: Context, n: Note) { Cal.drop(c, n.event); Store.dropNote(n.id); Due.clear(c, n.id); Due.plan(c) }
 /** Ticking a reminder that repeats moves it to its next turn; the series stays until it is deleted. */
 private fun tick(c: Context, n: Note) { if (n.every > 0) { val m = Store.skip(n); android.widget.Toast.makeText(c, if (m.done) tr("Fatto. La serie è finita.", "Done. The series is over.") else tr("Fatto. Prossimo: ", "Done. Next: ") + whenIs(m.at), android.widget.Toast.LENGTH_SHORT).show() } else Store.put(n.copy(done = !n.done)); Due.clear(c, n.id); Due.plan(c) }
-private val RHYTHM = listOf(0, 1, 5, 7, 14, 30, 365)
+private val RHYTHM = listOf(0, 1, 5, 7, 30, 365)
 private fun dows() = (0..6).map { java.time.DayOfWeek.of(it + 1).getDisplayName(java.time.format.TextStyle.SHORT, Fmt.loc).trimEnd('.') }
-/** "ogni settimana: lun, gio, fino al 30 giu" */
-private fun rhythmOf(n: Note): String = rhythm(n.every).lowercase() + (if ((n.every == 7 || n.every == 14) && n.days != 0) ": " + dows().filterIndexed { i, _ -> n.days shr i and 1 == 1 }.joinToString(", ") else "") + if (n.until > 0) tr(", fino al ", ", until ") + LocalDate.ofEpochDay(n.until).format(DateTimeFormatter.ofPattern("d MMM yyyy", Fmt.loc)) else ""
-private fun rhythm(e: Int, long: Boolean = false) = when (e) { 1 -> tr("Ogni giorno", "Every day"); 5 -> tr("Lun-ven", "Mon-Fri"); 7 -> tr("Ogni settimana", "Every week"); 14 -> tr("Ogni 2 settimane", "Every 2 weeks"); 30 -> tr("Ogni mese", "Every month"); 365 -> tr("Ogni anno", "Every year"); else -> if (long) tr("Una volta", "Once") else "" }
+private fun dowName(d: LocalDate) = d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Fmt.loc)
+private fun ordinal(n: Int) = when (n) { 1 -> tr("primo", "first"); 2 -> tr("secondo", "second"); 3 -> tr("terzo", "third"); 4 -> tr("quarto", "fourth"); else -> tr("ultimo", "last") }
+/** The name of a rhythm on its chip. */
+private fun rhythm(e: Int) = when (e) { 1 -> tr("Ogni giorno", "Every day"); 5 -> tr("Lun-ven", "Mon-Fri"); 7, 14 -> tr("Ogni settimana", "Every week"); 30 -> tr("Ogni mese", "Every month"); 365 -> tr("Ogni anno", "Every year"); else -> tr("Una volta", "Once") }
+private fun units(e: Int, n: Int) = when (e) { 1 -> if (n == 1) tr("giorno", "day") else tr("giorni", "days"); 7, 14 -> if (n == 1) tr("settimana", "week") else tr("settimane", "weeks"); 30 -> if (n == 1) tr("mese", "month") else tr("mesi", "months"); else -> if (n == 1) tr("anno", "year") else tr("anni", "years") }
+/** "ogni 3 settimane: lun, gio, fino al 30 giu", "ogni mese, il primo lunedì" */
+private fun rhythmOf(n: Note): String { val k = if (n.every == 14) 2 else n.step
+    val base = if (n.every == 5) tr("lun-ven", "Mon-Fri") else if (k > 1) tr("ogni $k ", "every $k ") + units(n.every, k) else rhythm(n.every).lowercase()
+    val d = Instant.ofEpochMilli(n.at).atZone(Store.zone).toLocalDate()
+    return base + (if ((n.every == 7 || n.every == 14) && n.days != 0) ": " + dows().filterIndexed { i, _ -> n.days shr i and 1 == 1 }.joinToString(", ") else "") +
+        (if (n.every == 30 && n.nth != 0) tr(", ", ", ") + ordinal(n.nth) + " " + dowName(d) else "") +
+        if (n.until > 0) tr(", fino al ", ", until ") + LocalDate.ofEpochDay(n.until).format(DateTimeFormatter.ofPattern("d MMM yyyy", Fmt.loc)) else "" }
 
 @Composable private fun Check(on: Boolean, label: String, go: () -> Unit) = IconBtn(if (on) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, label, tint = if (on) pal.move else pal.dim, on = go)
 
@@ -100,14 +109,19 @@ private fun rhythm(e: Int, long: Boolean = false) = when (e) { 1 -> tr("Ogni gio
 
 /** [fresh] is a reminder not saved yet, or one just understood from a sentence and already saved. */
 @Composable fun NoteSheet(n0: Note, fresh: Boolean, close: () -> Unit) {
-    val c = LocalContext.current; var n by remember(n0.id) { mutableStateOf(n0) }; var pick by remember { mutableIntStateOf(0) }; val saved = Store.x.notes.any { it.id == n0.id }; val series = saved && n0.every > 0
+    val c = LocalContext.current; var n by remember(n0.id) { mutableStateOf(if (n0.every == 14) n0.copy(every = 7, step = 2) else n0) }; var pick by remember { mutableIntStateOf(0) }; val saved = Store.x.notes.any { it.id == n0.id }; val series = saved && n0.every > 0
     val z = Instant.ofEpochMilli(n.at).atZone(Store.zone); val leads = listOf(0 to tr("All’ora", "On time"), 10 to "10 min", 30 to "30 min", 60 to "1 h", 1440 to tr("1 giorno", "1 day"))
     Sheet(close) {
         T(if (fresh && saved) tr("Promemoria salvato", "Reminder saved") else if (fresh) tr("Nuovo promemoria", "New reminder") else tr("Promemoria", "Reminder"), size = 24, w = FontWeight.Bold)
         Input(n.text, tr("Cosa devo ricordarti", "What to remind you of"), Modifier.padding(vertical = 12.dp)) { n = n.copy(text = it.take(120)) }
         Line(tr("Giorno", "Day"), Txt.cap(day(z.toLocalDate()))) { pick = 1 }; Rule(); Line(tr("Ora", "Time"), clock(z.hour * 60 + z.minute)) { pick = 2 }; Rule()
         T(tr("Ripeti", "Repeat"), Modifier.padding(top = 12.dp, bottom = 8.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { RHYTHM.forEach { e -> Chip(rhythm(e, true), n.every == e) { n = n.copy(every = e) } } }
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { RHYTHM.forEach { e -> Chip(rhythm(e), n.every == e) { n = n.copy(every = e) } } }
+        if (n.every == 1 || n.every == 7 || n.every == 30 || n.every == 365) Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {   // every second, third…
+            T(tr("Ogni", "Every"), Modifier.weight(1f)); IconBtn(Icons.Filled.Remove, tr("Meno", "Less"), tint = if (n.step > 1) pal.ink else pal.dim) { if (n.step > 1) n = n.copy(step = n.step - 1) }
+            T("${n.step} " + units(n.every, n.step), w = FontWeight.SemiBold); IconBtn(Icons.Filled.Add, tr("Più", "More")) { if (n.step < 30) n = n.copy(step = n.step + 1) } }
+        if (n.every == 30) { val d = z.toLocalDate(); val k = Plan.nthOf(d, n.nth == 5)      // the same date, or the same weekday of the month
+            Seg(listOf(tr("Il giorno ${d.dayOfMonth}", "On day ${d.dayOfMonth}"), Txt.cap(ordinal(k)) + " " + dowName(d)), if (n.nth != 0) 1 else 0, Modifier.padding(top = 6.dp), field = false) { n = n.copy(nth = if (it == 1) k else 0) } }
         if (n.every == 7 || n.every == 14) { val own = 1 shl (z.dayOfWeek.value - 1); val set = if (n.days == 0) own else n.days
             // the days of the week it comes on: none chosen means the day above
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(6.dp)) { dows().forEachIndexed { i, d -> val on = set shr i and 1 == 1
@@ -123,7 +137,8 @@ private fun rhythm(e: Int, long: Boolean = false) = when (e) { 1 -> tr("Ogni gio
             Btn(tr("Salva", "Save"), Modifier.weight(1f), bg = if (n.text.isBlank()) pal.dim else null) { if (n.text.isNotBlank()) { val keep = Store.x.notes.firstOrNull { it.id == n.id }?.event ?: n.event
                 Store.set(Store.s.copy(lead = n.lead)); Ask.bell { }
                 // tidy what no longer applies, and start on a day the series really has
-                var m = n.copy(text = n.text.trim(), event = keep, days = if (n.every == 7 || n.every == 14) n.days else 0, until = if (n.every > 0) n.until else 0)
+                var m = n.copy(text = n.text.trim(), event = keep, days = if (n.every == 7 || n.every == 14) n.days else 0, until = if (n.every > 0) n.until else 0, step = if (n.every == 1 || n.every == 7 || n.every == 30 || n.every == 365) n.step else 1,
+                    nth = if (n.every == 30 && n.nth != 0) Plan.nthOf(z.toLocalDate(), n.nth == 5) else 0)
                 if (m.days != 0) { var d = z.toLocalDate(); while (m.days shr (d.dayOfWeek.value - 1) and 1 == 0) d = d.plusDays(1); m = m.copy(at = Store.minute(d, z.hour * 60 + z.minute)) }
                 saveNote(c, m.copy(done = m.done && !(m.every > 0 && !Store.over(m, m.at)))); close() } }
         }
