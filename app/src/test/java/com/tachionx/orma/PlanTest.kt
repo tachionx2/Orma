@@ -7,7 +7,7 @@ import java.time.LocalDate
 
 class PlanTest {
     private val today = LocalDate.of(2026, 12, 23)          // a Wednesday
-    private fun say(s: String, now: Int = 11 * 60): String = Remind.parse(s, today, now)?.let { "${it.text} | ${it.day} | %d:%02d".format(it.minute / 60, it.minute % 60) + if (it.every > 0) " | ${it.every}" else "" } ?: "-"
+    private fun say(s: String, now: Int = 11 * 60): String = Remind.parse(s, today, now)?.let { "${it.text} | ${it.day} | %d:%02d".format(it.minute / 60, it.minute % 60) + (if (it.every > 0) " | ${it.every}" else "") + (if (it.days > 0) " | d${it.days}" else "") + (if (it.until > 0) " | u${LocalDate.ofEpochDay(it.until)}" else "") } ?: "-"
     private fun check(vararg p: Pair<String, String>) { val bad = p.mapNotNull { (s, w) -> val g = say(s); if (g == w) null else "$s -> $g (wanted $w)" }; assertTrue(bad.joinToString("\n"), bad.isEmpty()) }
 
     @Test fun remindersInItalian() = check(
@@ -52,6 +52,20 @@ class PlanTest {
         "remind me every friday at 6 pm to call dad" to "Call dad | 2026-12-25 | 18:00 | 7",
         "remind me on mondays at 10 to send the report" to "Send the report | 2026-12-28 | 10:00 | 7",
         "remind me every day at 9 pm to read" to "Read | 2026-12-23 | 21:00 | 1")
+        check(
+        "ricordami ogni lunedì e giovedì alle 18 la palestra" to "La palestra | 2026-12-24 | 18:00 | 7 | d9",
+        "ricordami tutti i lunedì, mercoledì e venerdì alle 7 di correre" to "Correre | 2026-12-25 | 7:00 | 7 | d21",
+        "ricordami ogni due settimane il martedì alle 10 la fisioterapia" to "La fisioterapia | 2026-12-29 | 10:00 | 14",
+        "ricordami ogni due lunedì di cambiare le lenzuola" to "Cambiare le lenzuola | 2026-12-28 | 9:00 | 14",
+        "ricordami ogni giorno alle 8 l'antibiotico per 10 giorni" to "L'antibiotico | 2026-12-24 | 8:00 | 1 | u2027-01-02",
+        "ricordami ogni venerdì alle 17 il corso di inglese fino al 30 giugno" to "Il corso di inglese | 2026-12-25 | 17:00 | 7 | u2027-06-30",
+        "ricordami ogni lunedì e giovedì alle 18 la palestra per 3 mesi" to "La palestra | 2026-12-24 | 18:00 | 7 | d9 | u2027-03-23",
+        "remind me every monday, wednesday and friday at 7 am to run until march" to "Run | 2026-12-25 | 7:00 | 7 | d21 | u2027-03-31",
+        "remind me every other week on thursday at 9 the team meeting" to "The team meeting | 2026-12-24 | 9:00 | 14",
+        "remind me on tuesdays and thursdays at 6 pm to water the plants" to "Water the plants | 2026-12-24 | 18:00 | 7 | d10",
+        "remind me every day at 8 am to take the pill for 2 weeks" to "Take the pill | 2026-12-24 | 8:00 | 1 | u2027-01-06")
+        val thu = LocalDate.of(2026, 12, 24); assertEquals(LocalDate.of(2026, 12, 28), Plan.after(thu, 7, 9)); assertEquals(LocalDate.of(2026, 12, 31), Plan.after(LocalDate.of(2026, 12, 28), 7, 9))
+        assertEquals(LocalDate.of(2027, 1, 4), Plan.after(thu, 14, 9)); assertEquals(LocalDate.of(2027, 1, 7), Plan.after(LocalDate.of(2027, 1, 4), 14, 9)); assertEquals(LocalDate.of(2027, 1, 7), Plan.after(thu, 14))
         val fri = LocalDate.of(2026, 12, 25); assertEquals(LocalDate.of(2026, 12, 28), Plan.after(fri, 5)); assertEquals(LocalDate.of(2027, 1, 1), Plan.after(fri, 7)); assertEquals(LocalDate.of(2026, 12, 26), Plan.after(fri, 1))
         assertEquals(LocalDate.of(2027, 1, 25), Plan.after(fri, 30)); assertEquals(LocalDate.of(2027, 12, 25), Plan.after(fri, 365))
     }

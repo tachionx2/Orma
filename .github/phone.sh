@@ -40,7 +40,8 @@ tapt "^Bar e ristoranti"; shot 61_categoria 2; tapt "Tetto al mese"; adb shell i
 tapt "Impostazioni"; shot 65_opzione 2; adb shell input keyevent 4; sleep 1
 adb shell am force-stop $P; adb shell am start -W -n $A --es demo it --ez plans true; sleep 5; shot 70_oggi_piani 2
 adb shell "am start -n $A --es say 'ricordami di chiamare il medico oggi alle 23'"; shot 71_promemoria 3; tapt "Salva"; shot 72_oggi_dopo 2; adb shell input swipe 500 1500 500 900 300; tapt "Vitamina D 8:00, da prendere"; tapt "Segna fatto"; shot 72b_presa 2
-adb shell "am start -n $A --es say 'ricordami ogni giorno alle 22 di leggere'"; shot 72c_ripetuto 3; tapt "Salva"; adb shell input swipe 500 1500 500 900 300; shot 72d_elenco 2; tapt "^Leggere"; shot 72e_serie 2; tapt "Salta solo questa volta"; shot 72f_saltato 2
+adb shell "am start -n $A --es say 'ricordami ogni giorno alle 22 di leggere'"; shot 72c_ripetuto 3; tapt "Salva"; adb shell input swipe 500 1500 500 900 300; shot 72d_elenco 2; tapt "^Leggere"; shot 72e_serie 2; tapt "Ogni settimana"; shot 72g_giorni 2; adb shell input swipe 500 1600 500 900 250; shot 72h_fine 2; tapt "Salta solo questa volta"; shot 72f_saltato 2
+adb shell "am start -n $A --es say 'ricordami ogni due settimane il martedi alle 10 la fisioterapia fino al 30 giugno'"; shot 72i_due_settimane 3; tapt "Salva"
 tapt "Soldi"; tapt "Mese"; adb shell input swipe 500 1700 500 500 250; adb shell input swipe 500 1700 500 900 250; shot 73_obiettivi 2; tapt "^Vacanza"; shot 74_obiettivo 2; adb shell input keyevent 4; sleep 1
 tapt "Cibo"; tapt "Aggiungi un bicchiere"; tapt "Aggiungi un bicchiere"; tapt "Aggiungi un bicchiere"; adb shell input swipe 500 1500 500 1000 250; shot 75_acqua 2
 adb shell "am start -n $A --es say 'bevuto un bicchiere d acqua'"; shot 75b_acqua_voce 3; tapt "Fatto"

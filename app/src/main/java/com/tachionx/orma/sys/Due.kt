@@ -23,7 +23,7 @@ object Due {
     fun check(c: Context) {
         val now = System.currentTimeMillis(); val x = Store.x; val z = Instant.ofEpochMilli(now).atZone(Store.zone); val day = z.toLocalDate().toEpochDay(); val min = z.hour * 60 + z.minute
         // a repeated reminder left unticked gives way to its next turn when that one's time comes
-        val rolled = Store.x.notes.map { n -> if (n.every <= 0 || n.done) n else { var cur = n; var k = 0; while (Store.later(cur) - cur.lead * 60000L <= now && k++ < 800) cur = cur.copy(at = Store.later(cur), told = false); cur } }
+        val rolled = Store.x.notes.map { n -> if (n.every <= 0 || n.done) n else { var cur = n; var k = 0; while (Store.later(cur) - cur.lead * 60000L <= now && !Store.over(cur, Store.later(cur)) && k++ < 800) cur = cur.copy(at = Store.later(cur), told = false); cur } }
         if (rolled != Store.x.notes) Store.keep(Store.x.copy(notes = rolled))
         val due = Store.x.notes.filter { !it.done && !it.told && it.at - it.lead * 60000L <= now }
         if (due.isNotEmpty()) {

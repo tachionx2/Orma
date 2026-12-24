@@ -31,7 +31,9 @@ object Cal {
         return runCatching {
             val v = ContentValues().apply { put(Events.TITLE, n.text); put(Events.DTSTART, n.at); put(Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
                 // an event that repeats has a rule and a length; one that does not has an end
-                val rule = when (n.every) { 1 -> "FREQ=DAILY"; 5 -> "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"; 7 -> "FREQ=WEEKLY"; 30 -> "FREQ=MONTHLY"; 365 -> "FREQ=YEARLY"; else -> null }
+                val by = listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU").filterIndexed { i, _ -> n.days shr i and 1 == 1 }.joinToString(",").let { if (it.isEmpty()) "" else ";BYDAY=$it" }
+                val end = if (n.until > 0) ";UNTIL=" + java.time.LocalDate.ofEpochDay(n.until + 1).atStartOfDay(java.time.ZoneId.systemDefault()).minusSeconds(1).withZoneSameInstant(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")) else ""
+                val rule = when (n.every) { 1 -> "FREQ=DAILY"; 5 -> "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"; 7 -> "FREQ=WEEKLY$by"; 14 -> "FREQ=WEEKLY;INTERVAL=2$by"; 30 -> "FREQ=MONTHLY"; 365 -> "FREQ=YEARLY"; else -> null }?.plus(end)
                 if (rule != null) { put(Events.RRULE, rule); put(Events.DURATION, "PT30M"); putNull(Events.DTEND) } else { putNull(Events.RRULE); putNull(Events.DURATION); put(Events.DTEND, n.at + 30 * 60000L) } }
             if (n.event > 0 && c.contentResolver.update(ContentUris.withAppendedId(Events.CONTENT_URI, n.event), v, null, null) > 0) n.event
             else { val cal = calendar(c); if (cal == null) 0L else { v.put(Events.CALENDAR_ID, cal); v.put(Events.DESCRIPTION, "Orma"); c.contentResolver.insert(Events.CONTENT_URI, v)?.lastPathSegment?.toLongOrNull() ?: 0L } }

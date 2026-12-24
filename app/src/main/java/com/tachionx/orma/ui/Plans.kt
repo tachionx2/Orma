@@ -48,16 +48,19 @@ fun saveNote(c: Context, n0: Note) {
 }
 fun dropNote(c: Context, n: Note) { Cal.drop(c, n.event); Store.dropNote(n.id); Due.clear(c, n.id); Due.plan(c) }
 /** Ticking a reminder that repeats moves it to its next turn; the series stays until it is deleted. */
-private fun tick(c: Context, n: Note) { if (n.every > 0) { val m = Store.skip(n); android.widget.Toast.makeText(c, tr("Fatto. Prossimo: ", "Done. Next: ") + whenIs(m.at), android.widget.Toast.LENGTH_SHORT).show() } else Store.put(n.copy(done = !n.done)); Due.clear(c, n.id); Due.plan(c) }
-private val RHYTHM = listOf(0, 1, 5, 7, 30, 365)
-private fun rhythm(e: Int, long: Boolean = false) = when (e) { 1 -> tr("Ogni giorno", "Every day"); 5 -> tr("Lun-ven", "Mon-Fri"); 7 -> tr("Ogni settimana", "Every week"); 30 -> tr("Ogni mese", "Every month"); 365 -> tr("Ogni anno", "Every year"); else -> if (long) tr("Una volta", "Once") else "" }
+private fun tick(c: Context, n: Note) { if (n.every > 0) { val m = Store.skip(n); android.widget.Toast.makeText(c, if (m.done) tr("Fatto. La serie è finita.", "Done. The series is over.") else tr("Fatto. Prossimo: ", "Done. Next: ") + whenIs(m.at), android.widget.Toast.LENGTH_SHORT).show() } else Store.put(n.copy(done = !n.done)); Due.clear(c, n.id); Due.plan(c) }
+private val RHYTHM = listOf(0, 1, 5, 7, 14, 30, 365)
+private fun dows() = (0..6).map { java.time.DayOfWeek.of(it + 1).getDisplayName(java.time.format.TextStyle.SHORT, Fmt.loc).trimEnd('.') }
+/** "ogni settimana: lun, gio, fino al 30 giu" */
+private fun rhythmOf(n: Note): String = rhythm(n.every).lowercase() + (if ((n.every == 7 || n.every == 14) && n.days != 0) ": " + dows().filterIndexed { i, _ -> n.days shr i and 1 == 1 }.joinToString(", ") else "") + if (n.until > 0) tr(", fino al ", ", until ") + LocalDate.ofEpochDay(n.until).format(DateTimeFormatter.ofPattern("d MMM yyyy", Fmt.loc)) else ""
+private fun rhythm(e: Int, long: Boolean = false) = when (e) { 1 -> tr("Ogni giorno", "Every day"); 5 -> tr("Lun-ven", "Mon-Fri"); 7 -> tr("Ogni settimana", "Every week"); 14 -> tr("Ogni 2 settimane", "Every 2 weeks"); 30 -> tr("Ogni mese", "Every month"); 365 -> tr("Ogni anno", "Every year"); else -> if (long) tr("Una volta", "Once") else "" }
 
 @Composable private fun Check(on: Boolean, label: String, go: () -> Unit) = IconBtn(if (on) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, label, tint = if (on) pal.move else pal.dim, on = go)
 
 @Composable private fun NoteRow(n: Note, edit: (Note) -> Unit) { val c = LocalContext.current; val late = !n.done && n.at < System.currentTimeMillis()
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Check(n.done, if (n.done) tr("Segna da fare", "Mark as to do") else tr("Segna fatto", "Mark as done")) { tick(c, n) }
-        Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { edit(n) }.padding(vertical = 6.dp)) { T(n.text, c = if (n.done) pal.dim else pal.ink, lines = 2); T(whenIs(n.at) + if (n.every > 0) ", " + rhythm(n.every).lowercase() else "", size = 14, c = if (late) pal.food else pal.dim) }
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { edit(n) }.padding(vertical = 6.dp)) { T(n.text, c = if (n.done) pal.dim else pal.ink, lines = 2); T(whenIs(n.at) + if (n.every > 0) ", " + rhythmOf(n) else "", size = 14, c = if (late) pal.food else pal.dim) }
     } }
 
 /** Today's page: what is still to do today, reminders and medicines together. Nothing to do, nothing shown. */
@@ -105,6 +108,12 @@ private fun rhythm(e: Int, long: Boolean = false) = when (e) { 1 -> tr("Ogni gio
         Line(tr("Giorno", "Day"), Txt.cap(day(z.toLocalDate()))) { pick = 1 }; Rule(); Line(tr("Ora", "Time"), clock(z.hour * 60 + z.minute)) { pick = 2 }; Rule()
         T(tr("Ripeti", "Repeat"), Modifier.padding(top = 12.dp, bottom = 8.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { RHYTHM.forEach { e -> Chip(rhythm(e, true), n.every == e) { n = n.copy(every = e) } } }
+        if (n.every == 7 || n.every == 14) { val own = 1 shl (z.dayOfWeek.value - 1); val set = if (n.days == 0) own else n.days
+            // the days of the week it comes on: none chosen means the day above
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(6.dp)) { dows().forEachIndexed { i, d -> val on = set shr i and 1 == 1
+                Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (on) pal.ink else pal.soft).clickable(role = Role.Checkbox) { val k = set xor (1 shl i); if (k != 0) n = n.copy(days = if (Integer.bitCount(k) == 1 && k == own) 0 else k) }.semantics { contentDescription = java.time.DayOfWeek.of(i + 1).getDisplayName(java.time.format.TextStyle.FULL, Fmt.loc) + if (on) tr(", scelto", ", chosen") else "" }, Alignment.Center) { T(d.take(3), size = 13, w = FontWeight.Medium, c = if (on) pal.bg else pal.ink, lines = 1) } } } }
+        if (n.every > 0) { Line(tr("Fino al", "Until"), if (n.until > 0) LocalDate.ofEpochDay(n.until).format(DateTimeFormatter.ofPattern("d MMM yyyy", Fmt.loc)) else tr("Sempre", "Always")) { pick = 3 }
+            if (n.until > 0) Dim(tr("Togli la data di fine", "Remove the end date"), Modifier.clickable(role = Role.Button) { n = n.copy(until = 0) }.padding(vertical = 8.dp)) }
         T(tr("Avvisami", "Tell me"), Modifier.padding(top = 12.dp, bottom = 8.dp)); Seg(leads.map { it.second }, leads.indexOfFirst { it.first == n.lead }.coerceAtLeast(0), field = false) { n = n.copy(lead = leads[it].first) }
         if (n.lead > 0) Dim(tr("Prima dell’ora indicata.", "Before the time set."), Modifier.padding(top = 4.dp))
         Toggle(tr("Anche nel calendario del telefono", "Also in the phone’s calendar"), Store.s.cal && Cal.allowed(c), tr("Per esempio Google Calendar", "Google Calendar, for example")) { on -> if (on) Ask.calendar { Store.set(Store.s.copy(cal = true)) } else Store.set(Store.s.copy(cal = false)) }
@@ -112,10 +121,15 @@ private fun rhythm(e: Int, long: Boolean = false) = when (e) { 1 -> tr("Ogni gio
         Row(Modifier.padding(top = if (series) 8.dp else 14.dp), Arrangement.spacedBy(10.dp)) {
             if (saved) Btn(if (series) tr("Elimina serie", "Delete series") else tr("Elimina", "Delete"), Modifier.weight(1f), soft = true) { dropNote(c, Store.x.notes.firstOrNull { it.id == n.id } ?: n); close() } else Btn(tr("Annulla", "Cancel"), Modifier.weight(1f), soft = true) { close() }
             Btn(tr("Salva", "Save"), Modifier.weight(1f), bg = if (n.text.isBlank()) pal.dim else null) { if (n.text.isNotBlank()) { val keep = Store.x.notes.firstOrNull { it.id == n.id }?.event ?: n.event
-                Store.set(Store.s.copy(lead = n.lead)); Ask.bell { }; saveNote(c, n.copy(text = n.text.trim(), event = keep)); close() } }
+                Store.set(Store.s.copy(lead = n.lead)); Ask.bell { }
+                // tidy what no longer applies, and start on a day the series really has
+                var m = n.copy(text = n.text.trim(), event = keep, days = if (n.every == 7 || n.every == 14) n.days else 0, until = if (n.every > 0) n.until else 0)
+                if (m.days != 0) { var d = z.toLocalDate(); while (m.days shr (d.dayOfWeek.value - 1) and 1 == 0) d = d.plusDays(1); m = m.copy(at = Store.minute(d, z.hour * 60 + z.minute)) }
+                saveNote(c, m.copy(done = m.done && !(m.every > 0 && !Store.over(m, m.at)))); close() } }
         }
     }
     if (pick == 1) PickDate(z.toLocalDate(), { pick = 0 }, true) { d -> n = n.copy(at = z.with(d).toInstant().toEpochMilli()) }
+    if (pick == 3) PickDate(if (n.until > 0) LocalDate.ofEpochDay(n.until) else z.toLocalDate().plusMonths(3), { pick = 0 }, true) { d -> n = n.copy(until = d.toEpochDay()) }
     if (pick == 2) PickTime(z.hour * 60 + z.minute, tr("Ora", "Time"), { pick = 0 }) { m -> n = n.copy(at = Store.minute(z.toLocalDate(), m)) }
 }
 
