@@ -36,12 +36,19 @@ object Alerts {
     private fun nm(c: Context) = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     fun channels(c: Context) {
         nm(c).createNotificationChannel(NotificationChannel("alerts", tr("Avvisi", "Alerts"), NotificationManager.IMPORTANCE_DEFAULT))
+        nm(c).createNotificationChannel(NotificationChannel("remind", tr("Promemoria e medicine", "Reminders and medicines"), NotificationManager.IMPORTANCE_HIGH))
         nm(c).createNotificationChannel(NotificationChannel("session", tr("Sessione in corso", "Session in progress"), NotificationManager.IMPORTANCE_LOW))
     }
     private fun send(c: Context, id: Int, title: String, text: String) {
         if (!allowed(c)) return
         nm(c).notify(id, NotificationCompat.Builder(c, "alerts").setSmallIcon(R.drawable.ic_mark).setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(open(c)).setAutoCancel(true).build())
     }
+    /** A reminder or a medicine: these are asked for one by one, so they ring louder than the quiet alerts. */
+    fun remind(c: Context, id: Int, title: String, text: String) {
+        if (!allowed(c)) return
+        nm(c).notify(id, NotificationCompat.Builder(c, "remind").setSmallIcon(R.drawable.ic_mark).setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(Notification.CATEGORY_REMINDER).setContentIntent(open(c)).setAutoCancel(true).build())
+    }
+    fun forget(c: Context, id: Int) = nm(c).cancel(id)
     private fun once(k: String): Boolean { val p = Store.sensor; val d = Store.today().toEpochDay(); if (p.getLong("a_$k", -1) == d) return false; p.edit().putLong("a_$k", d).apply(); return true }
 
     /** Called after something is logged. */
@@ -78,7 +85,7 @@ object Alerts {
 
     fun schedule(c: Context) {
         val s = Store.s; val w = WorkManager.getInstance(c)
-        if (s.trackSteps || s.nSit || s.nEvening) w.enqueueUniquePeriodicWork("orma", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<Tick>(15, TimeUnit.MINUTES).build()) else w.cancelUniqueWork("orma")
+        if (s.trackSteps || s.nSit || s.nEvening || Store.x.busy) w.enqueueUniquePeriodicWork("orma", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<Tick>(15, TimeUnit.MINUTES).build()) else w.cancelUniqueWork("orma")
     }
 }
 
@@ -86,7 +93,7 @@ class Tick(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     override suspend fun doWork(): Result {
         withContext(Dispatchers.Main) { Store.init(applicationContext) }
         val recent = Steps.sync(applicationContext, Store.s.sitMin)
-        withContext(Dispatchers.Main) { Alerts.sitting(applicationContext, recent); Alerts.evening(applicationContext); Widget.refresh(applicationContext) }
+        withContext(Dispatchers.Main) { Store.newDay(); Store.book(); Due.check(applicationContext); Alerts.sitting(applicationContext, recent); Alerts.evening(applicationContext); Widget.refresh(applicationContext) }
         return Result.success()
     }
 }

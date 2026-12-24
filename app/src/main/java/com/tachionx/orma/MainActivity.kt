@@ -86,9 +86,9 @@ class MainActivity : ComponentActivity() {
         if (i?.action == VOICE) { wantVoice = true; i.action = Intent.ACTION_MAIN }
         if (i?.action == TIME) { toTime = true; i.action = Intent.ACTION_MAIN }
         // test builds only: sample data and a sentence can be passed in from outside
-        if (BuildConfig.PROBE) { if (i?.hasExtra("demo") == true) Demo.fill(i.getStringExtra("demo") ?: "it"); if (i?.getBooleanExtra("bycat", false) == true) Store.set(Store.s.copy(byCat = true, caps = mapOf("carburante" to 8000L, "regali" to 5000L))); i?.getStringExtra("say")?.let { said = it }; i?.getStringExtra("photo")?.let { shown = it }; if (i?.hasExtra("probe") == true) lifecycleScope.launch { Demo.probe(this@MainActivity) } }
+        if (BuildConfig.PROBE) { if (i?.hasExtra("demo") == true) Demo.fill(i.getStringExtra("demo") ?: "it"); if (i?.getBooleanExtra("bycat", false) == true) Store.set(Store.s.copy(byCat = true, caps = mapOf("carburante" to 8000L, "regali" to 5000L))); if (i?.getBooleanExtra("plans", false) == true) { val d = Store.today(); Store.set(Store.s.copy(goals = true)); Store.put(Goal("g1", "Vacanza", 150000, 60000, d.plusDays(180).toEpochDay())); Store.put(Repeat("r1", "Netflix", -1299, "abbonamenti", d.dayOfMonth.coerceAtMost(28), 1, Plan.first(d.dayOfMonth, d).toEpochDay())); Store.put(Med("m1", "Vitamina D", listOf(480, 1200))) }; i?.getStringExtra("say")?.let { said = it }; i?.getStringExtra("photo")?.let { shown = it }; if (i?.hasExtra("probe") == true) lifecycleScope.launch { Demo.probe(this@MainActivity) } }
     }
-    override fun onResume() { super.onResume(); Steps.start(this); lifecycleScope.launch { Steps.subscribe(this@MainActivity); while (true) { Store.newDay(); Steps.sync(this@MainActivity); delay(60000) } }.also { job = it }; Alerts.schedule(this); Alerts.timers(this); Pocket.start(this) }
+    override fun onResume() { super.onResume(); Steps.start(this); lifecycleScope.launch { Steps.subscribe(this@MainActivity); while (true) { Store.newDay(); Due.check(this@MainActivity); Steps.sync(this@MainActivity); delay(60000) } }.also { job = it }; Alerts.schedule(this); Alerts.timers(this); Pocket.start(this) }
     private var job: kotlinx.coroutines.Job? = null
     override fun onPause() { super.onPause(); job?.cancel(); Steps.stop(this); Pocket.stop(this); Widget.refresh(this) }
 }
@@ -105,6 +105,11 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
     var q by remember { mutableStateOf("") }; var card by remember { mutableStateOf<Shown?>(null) }; var settings by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Triple<String, List<String>, String>?>(null) }; var ask by remember { mutableStateOf<Pair<Entry, String>?>(null) }; var cam by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }
     fun toast(s: String) = Toast.makeText(act, s, Toast.LENGTH_LONG).show()
+    var memo by remember { mutableStateOf<Note?>(null) }; var after by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val bell = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) after?.invoke() else toast(tr("Le notifiche sono bloccate nelle impostazioni del telefono.", "Notifications are blocked in the phone’s settings.")); after = null }
+    var afterCal by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val calendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { m -> if (m.values.all { it }) afterCal?.invoke() else toast(tr("Senza il permesso Calendario i promemoria restano solo in Orma.", "Without the Calendar permission reminders stay in Orma only.")); afterCal = null }
+    SideEffect { Ask.bell = { go -> if (Alerts.allowed(act)) go() else { after = go; bell.launch("android.permission.POST_NOTIFICATIONS") } }; Ask.calendar = { go -> if (Cal.allowed(act)) go() else { afterCal = go; calendar.launch(Cal.PERMS) } } }
 
     fun add(l: List<Entry>, unk: List<String> = emptyList(), note: String = "", create: NewTask? = null, day: Int = 0) { val r = Store.add(l); card = Shown(r.map { it.id }, unk, true, note, create, day); Alerts.check(act, r.map { it.kind }.toSet()); Widget.refresh(act) }
     var begin by remember { mutableStateOf<String?>(null) }; var halt by remember { mutableStateOf(false) }
@@ -126,7 +131,13 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
     /** A touch with the screen covered is a pocket, not a finger. */
     fun touch(go: () -> Unit) { if (Store.s.pocket && Pocket.covered) toast(tr("Schermo coperto: tocco ignorato. Il blocco in tasca si spegne dalle Impostazioni.", "Screen covered: tap ignored. The pocket lock can be turned off in Settings.")) else go() }
     fun submit(s: String) {
-        if (s.isBlank()) return; val r = Store.parse(s); fm.clearFocus(); q = ""
+        if (s.isBlank()) return
+        // "ricordami di…" is a reminder, not something that happened
+        val z = java.time.LocalTime.now(Store.zone); Remind.parse(s, Store.today(), z.hour * 60 + z.minute)?.let { m -> fm.clearFocus(); q = ""
+            if (m.text.isBlank()) { toast(tr("Dimmi anche cosa devo ricordarti.", "Tell me what to remind you of, too.")); return }
+            val n = Note(Store.id(), m.text, Store.minute(m.day, m.minute), Store.s.lead); saveNote(act, n); memo = Store.x.notes.firstOrNull { it.id == n.id } ?: n
+            if (!Alerts.allowed(act)) { after = { Due.plan(act) }; bell.launch("android.permission.POST_NOTIFICATIONS") }; return }
+        val r = Store.parse(s); fm.clearFocus(); q = ""
         r.startSport?.let { begin = it; nav.go(3); return }
         if (r.stopSport) { if (Store.s.runStart > 0) halt = true else toast(tr("Non c’era nessuna sessione in corso.", "No session was running.")); return }
         r.stop?.let { ids -> val any = stopTasks(ids.ifEmpty { Store.running.map { it.cat } }, r.at); val session = ids.isEmpty() && Store.s.runStart > 0; if (session) halt = true
@@ -159,8 +170,6 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
     /* permissions and files */
     val walk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) { Store.set(Store.s.copy(trackSteps = true)); Steps.start(act); Alerts.schedule(act); scope.launch { Steps.subscribe(act); Steps.sync(act) } } else toast(tr("Per contare i passi serve il permesso Attività fisica, nelle impostazioni del telefono.", "Counting steps needs the Physical activity permission, in the phone’s settings.")) }
     fun steps(on: Boolean) { if (on) { if (Build.VERSION.SDK_INT >= 29) walk.launch(Manifest.permission.ACTIVITY_RECOGNITION) else { Store.set(Store.s.copy(trackSteps = true)); Steps.start(act); scope.launch { Steps.subscribe(act) } } } else { Store.set(Store.s.copy(trackSteps = false)); Steps.stop(act); Alerts.schedule(act); scope.launch { Steps.unsubscribe(act) } } }
-    var after by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val bell = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) after?.invoke() else toast(tr("Le notifiche sono bloccate nelle impostazioni del telefono.", "Notifications are blocked in the phone’s settings.")); after = null }
     var write by remember { mutableStateOf<((java.io.OutputStream) -> Unit)?>(null) }; var copying by remember { mutableStateOf(false) }
     fun out(u: Uri?) { val w = write; val copy = copying; write = null; copying = false; if (u == null || w == null) return; scope.launch { val ok = withContext(Dispatchers.IO) { runCatching { act.contentResolver.openOutputStream(u)!!.use(w) }.isSuccess }; if (ok && copy) Store.set(Store.s.copy(lastBackup = System.currentTimeMillis())); toast(if (ok) tr("File salvato.", "File saved.") else tr("Non sono riuscito a salvare il file.", "I couldn’t save the file.")) } }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { out(it) }
@@ -182,6 +191,7 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
 
     LaunchedEffect(begin) { begin?.let { if (Store.s.runStart == 0L) start(it); begin = null } }; LaunchedEffect(halt) { if (halt) { halt = false; stop() } }
 
+    memo?.let { NoteSheet(it, true) { memo = null } }
     if (!Store.s.setUp) { Welcome(actions) { Store.set(Store.s.copy(setUp = true)) }; return }
     if (settings) { SettingsPage(actions) { settings = false }; Restore(incoming, { incoming = null }, { s -> toast(s) }); return }
     BackHandler(nav.tab != 0) { nav.go(0) }

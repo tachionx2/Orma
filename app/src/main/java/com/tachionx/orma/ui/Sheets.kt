@@ -147,7 +147,7 @@ private fun cur(e: Entry) = Store.entries.firstOrNull { it.id == e.id } ?: e
 }
 
 /* ---- settings ---- */
-@Composable private fun Page(title: String, close: () -> Unit, c: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun Page(title: String, close: () -> Unit, c: @Composable ColumnScope.() -> Unit) {
     androidx.activity.compose.BackHandler(onBack = close)
     Column(Modifier.fillMaxSize().background(pal.bg).safeDrawingPadding()) { Row(verticalAlignment = Alignment.CenterVertically) { IconBtn(Icons.AutoMirrored.Filled.ArrowBack, tr("Indietro", "Back"), Modifier.padding(4.dp)) { close() }; T(title, size = 20, w = FontWeight.Bold) }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp), content = c) }
@@ -175,14 +175,18 @@ class Actions(val steps: (Boolean) -> Unit, val notify: (() -> Unit) -> Unit, va
 
 @Composable fun SettingsPage(a: Actions, close: () -> Unit) {
     var cats by remember { mutableStateOf(false) }; if (cats) { CatsPage { cats = false }; return }
+    var reps by remember { mutableStateOf(false) }; if (reps) { RepeatsPage { reps = false }; return }
     val s = Store.s; val ctx = androidx.compose.ui.platform.LocalContext.current
     Page(tr("Impostazioni", "Settings"), close) {
         Head(tr("Soldi", "Money")); MoneyFields()
         Field(tr("Il mese inizia il giorno", "Month starts on day"), tr("Per esempio il giorno dello stipendio", "Payday, for example")) { Num("first", s.first.toDouble(), "", tr("Giorno", "Day"), 60.dp) { if (it in 1.0..28.0) Store.set(Store.s.copy(first = it.toInt())) } }
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { cats = true }, Arrangement.SpaceBetween, Alignment.CenterVertically) { Column { T(tr("Categorie e spese fisse", "Categories and fixed costs")); Dim(tr("Nome, icona, fissa o variabile", "Name, icon, fixed or variable")) }; Icon(Icons.Filled.Edit, null, tint = pal.dim) }; Rule()
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { reps = true }, Arrangement.SpaceBetween, Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(tr("Spese ricorrenti", "Repeated costs")); Dim(if (Store.x.repeats.isEmpty()) tr("Abbonamenti, affitto, stipendio: registrati da soli", "Subscriptions, rent, salary: logged by themselves") else tr("${Store.x.repeats.count { it.on }} attive, ${Fmt.eur0(com.tachionx.orma.core.Plan.perMonth(Store.x.repeats).toDouble())} al mese", "${Store.x.repeats.count { it.on }} active, ${Fmt.eur0(com.tachionx.orma.core.Plan.perMonth(Store.x.repeats).toDouble())} a month")) }; Icon(Icons.Filled.Edit, null, tint = pal.dim) }; Rule()
+        Toggle(tr("Obiettivi di risparmio", "Saving goals"), s.goals, tr("In Soldi: quanto ti serve, entro quando, quanto mettere da parte al mese", "In Money: how much you need, by when, what to put aside a month")) { Store.set(Store.s.copy(goals = it)) }
         Toggle(tr("Tetti e storico per categoria", "Caps and history by category"), s.byCat, tr("In Soldi tocchi una categoria per darle un tetto al mese e vedere il suo storico", "In Money, tap a category to give it a monthly cap and see its history")) { Store.set(Store.s.copy(byCat = it)) }
         Head(tr("Tu e l’alimentazione", "You and food")); MeFields(); Spacer(Modifier.height(8.dp)); Rule()
         Toggle(tr("Aggiungi le calorie bruciate", "Add the calories you burn"), s.addBurned, tr("Se ti muovi di più, puoi mangiare di più", "Move more and you can eat more")) { Store.set(Store.s.copy(addBurned = it)) }
+        Field(tr("Bicchieri d’acqua al giorno", "Glasses of water a day"), tr("Un bicchiere sono 200 ml", "A glass is 200 ml")) { Num("gl", s.glasses.toDouble(), "", tr("Bicchieri", "Glasses"), 60.dp) { if (it in 1.0..30.0) Store.set(Store.s.copy(glasses = it.toInt())) } }
         Head(tr("Movimento", "Movement")); Toggle(tr("Conta i passi", "Count steps"), com.tachionx.orma.sys.Steps.on(ctx), tr("Anche con l’app chiusa, senza notifica fissa", "Also with the app closed, no permanent notification")) { a.steps(it) }
         Field(tr("Passi al giorno", "Steps a day")) { Num("sg", s.stepGoal.toDouble(), "", tr("Passi", "Steps")) { if (it in 500.0..100000.0) Store.set(Store.s.copy(stepGoal = it.toInt())) } }
         Head(tr("Avvisi", "Alerts")); Dim(tr("Tutti spenti finché non li accendi. Al massimo uno al giorno per tipo.", "All off until you turn them on. At most one a day of each kind."))
@@ -193,6 +197,8 @@ class Actions(val steps: (Boolean) -> Unit, val notify: (() -> Unit) -> Unit, va
         Toggle(tr("Riepilogo della sera", "Evening summary"), s.nEvening, tr("Dopo le 21", "After 21:00")) { flip(it) { v -> Store.set(Store.s.copy(nEvening = v)) } }
         Head(tr("Aspetto", "Appearance")); Choice(tr("Lingua", "Language"), listOf("it" to "Italiano", "en" to "English"), s.lang) { Store.set(Store.s.copy(lang = it)) }
         Choice(tr("Tema", "Theme"), listOf("auto" to tr("Automatico", "Automatic"), "light" to tr("Chiaro", "Light"), "dark" to tr("Scuro", "Dark")), s.theme) { Store.set(Store.s.copy(theme = it)) }
+        Head(tr("Promemoria", "Reminders")); Dim(tr("Di’ “ricordami di…” con giorno e ora. Li trovi in Oggi e in Tempo.", "Say “remind me to…” with day and time. You find them in Today and in Time."))
+        Toggle(tr("Anche nel calendario del telefono", "Also in the phone’s calendar"), s.cal && com.tachionx.orma.sys.Cal.allowed(ctx), tr("Per esempio Google Calendar", "Google Calendar, for example")) { on -> if (on) Ask.calendar { Store.set(Store.s.copy(cal = true)) } else Store.set(Store.s.copy(cal = false)) }
         Head(tr("Tempo", "Time")); Toggle(tr("Blocco in tasca", "Pocket lock"), s.pocket, tr("Ignora i tocchi su avvia e ferma quando lo schermo è coperto", "Ignores taps on start and stop while the screen is covered")) { Store.set(Store.s.copy(pocket = it)) }
         Head(tr("I tuoi dati", "Your data")); Dim(tr("Restano su questo telefono. Orma non ha account né server.", "They stay on this phone. Orma has no account and no server."))
         T(tr("Copia di sicurezza", "Safety copy"), Modifier.padding(top = 14.dp), w = FontWeight.SemiBold)

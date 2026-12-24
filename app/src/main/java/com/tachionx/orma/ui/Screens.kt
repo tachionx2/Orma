@@ -75,6 +75,7 @@ internal val pad = Modifier.padding(horizontal = 20.dp)
                 T(if (s.lastBackup == 0L) tr("Non hai ancora salvato una copia dei tuoi dati.", "You haven’t saved a copy of your data yet.") else tr("Non salvi una copia dei tuoi dati da più di un mese.", "You haven’t saved a copy of your data for over a month."), w = FontWeight.SemiBold)
                 Dim(tr("Serve se cambi o perdi il telefono.", "You’ll need it if you change or lose your phone."))
                 Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) { Btn(tr("Salva ora", "Save now"), Modifier.weight(1f)) { backup() }; Btn(tr("Più tardi", "Later"), Modifier.weight(1f), bg = pal.bg, fg = pal.ink) { Store.set(Store.s.copy(backupSnooze = System.currentTimeMillis())) } } } }
+        item { Todo() }
         item { Head(tr("Registrato oggi", "Logged today"), pad); if (list.isEmpty()) Dim(tr("Tocca il microfono e di’ cosa hai speso, mangiato o fatto.", "Tap the microphone and say what you spent, ate or did."), pad) }
         rows(list, open)
     }
@@ -149,10 +150,10 @@ fun exportName(r: Range, a: LocalDate, b: LocalDate) = if (r == Range.DAY) a.toS
 @Composable fun ticking(on: Boolean): Long { var t by remember { mutableLongStateOf(System.currentTimeMillis()) }; LaunchedEffect(on) { t = System.currentTimeMillis(); while (on) { delay(1000 - System.currentTimeMillis() % 1000); t = System.currentTimeMillis() } }; return if (on) t else System.currentTimeMillis() }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun PickDate(d: LocalDate, close: () -> Unit, on: (LocalDate) -> Unit) {
+@Composable fun PickDate(d: LocalDate, close: () -> Unit, future: Boolean = false, on: (LocalDate) -> Unit) {
     val max = Store.today().toEpochDay() * 86400000L
     InLang {
-        val s = rememberDatePickerState(d.toEpochDay() * 86400000L, yearRange = 2000..Store.today().year, selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= max })
+        val s = rememberDatePickerState(d.toEpochDay() * 86400000L, yearRange = if (future) Store.today().year..Store.today().year + 30 else 2000..Store.today().year, selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = if (future) utcTimeMillis >= max else utcTimeMillis <= max; override fun isSelectableYear(year: Int) = if (future) year >= Store.today().year else year <= Store.today().year })
     DatePickerDialog(close, { TextButton({ s.selectedDateMillis?.let { on(LocalDate.ofEpochDay(it / 86400000L)) }; close() }) { T("OK", w = FontWeight.SemiBold) } }, dismissButton = { TextButton(close) { T(tr("Annulla", "Cancel")) } }) { InLang { DatePicker(s) } } }
 }
 
@@ -189,6 +190,7 @@ internal fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().d
                     if (cap > 0) Meter(Store.catName(c), "${Fmt.eur0(x.toDouble())} / ${Fmt.eur0(cap.toDouble())}", x.toDouble() / cap, if (x > cap) pal.food else pal.money)
                     else Meter(Store.catName(c), "${Fmt.eur0(x.toDouble())}, ${Fmt.n(x * 100.0 / max(1L, exp))}%", x.toDouble() / top, pal.money) } }
             if (deep) Dim(tr("Tocca una categoria per il tetto al mese e lo storico.", "Tap a category for its monthly cap and history."), Modifier.padding(top = 6.dp)) } }
+        if (Store.s.goals) item { GoalsBlock() }
         if (r == Range.MONTH || r == Range.QUARTER || r == Range.YEAR) {
             val ms = budgets
             if (ms.isNotEmpty()) item { Column(pad) { Head(tr("Budget mese per mese", "Budget month by month")); ms.forEach { (m, x) -> Meter(title(Range.MONTH, 0, m, m.plusMonths(1)), "${Fmt.eur0(x.spent.toDouble())} / ${Fmt.eur0(x.budget.toDouble())}", x.spent.toDouble() / x.budget, if (x.spent > x.budget) pal.food else pal.money) } } }
@@ -235,6 +237,7 @@ private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.fi
     val list = remember(Store.rev, a, b) { Store.entries.filter { it.kind == Entry.FOOD }.filter(within(a, b)) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Field0(nav, pal.food, a, b, k, Fmt.n(if (nav.sel in v.indices) v[nav.sel] else m[0]), if (r == Range.DAY) "kcal" else tr("kcal al giorno", "kcal a day"), v, if (r == Range.DAY) 0.0 else goal.kcal, true, { Fmt.n(it) }) }
+        item { Water() }
         if (q.isEmpty()) item { Dim(tr("Niente registrato in questo periodo.", "Nothing logged in this period."), pad.padding(top = 20.dp)) } else item { Column(pad) {
             val need = Body.need(me, goal.kcal); val kc = max(1.0, m[0]); val cp = g("carb") * 4 / kc * 100; val fp = g("fat") * 9 / kc * 100
             Head(tr("Equilibrio", "Balance"))
@@ -305,6 +308,7 @@ private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.fi
         item {
             if (!Steps.on(c)) Row(pad.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { T(if (Steps.hasSensor(c)) tr("Il contapassi è spento.", "Step counting is off.") else tr("Questo telefono non ha un contapassi: puoi dire “fatto 8000 passi”.", "This phone has no step sensor: you can say “did 8000 steps”."), Modifier.weight(1f)); if (Steps.hasSensor(c)) Btn(tr("Attiva", "Turn on"), soft = true) { enable() } }
             Three(tr("Chilometri", "Kilometres") to Fmt.n(days.sumOf { Body.stepKm(it.steps, it.fast, me) + it.km } + Body.stepKm(live, 0, me), 1), tr("kcal attive", "Active kcal") to Fmt.n(days.sumOf { it.burn(me) } + Body.stepKcal(live, 0, me)), tr("Minuti sport", "Sport min") to Fmt.n(days.sumOf { it.sportMin }.toDouble()))
+            MedsBlock()
             Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Sessioni", "Sessions")); ExportMenu { all, pdf -> export(all, pdf, a, b, exportName(r, a, b)) } }; if (list.isEmpty()) Dim(tr("Nessuna sessione in questo periodo.", "No sessions in this period."), pad)
         }
         rows(list, open)

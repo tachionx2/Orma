@@ -38,6 +38,15 @@ adb shell wm density reset; adb shell settings put system font_scale 1.0
 adb shell am force-stop $P; adb shell am start -W -n $A --es demo it --ez bycat true; sleep 5; tapt "Soldi"; tapt "Mese"; adb shell input swipe 500 1700 500 700 300; shot 60_tetti 2
 tapt "^Bar e ristoranti"; shot 61_categoria 2; tapt "Tetto al mese"; adb shell input text "150"; shot 62_tetto 2; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1500 500 500 300; shot 63_storico 2; adb shell input keyevent 4; shot 64_dopo 2
 tapt "Impostazioni"; shot 65_opzione 2; adb shell input keyevent 4; sleep 1
+adb shell am force-stop $P; adb shell am start -W -n $A --es demo it --ez plans true; sleep 5; shot 70_oggi_piani 2
+adb shell "am start -n $A --es say 'ricordami di chiamare il medico oggi alle 23'"; shot 71_promemoria 3; tapt "Salva"; shot 72_oggi_dopo 2; tapt "Vitamina D 8:00, da prendere"; shot 72b_presa 2
+tapt "Soldi"; tapt "Mese"; adb shell input swipe 500 1700 500 500 250; adb shell input swipe 500 1700 500 900 250; shot 73_obiettivi 2; tapt "^Vacanza"; shot 74_obiettivo 2; adb shell input keyevent 4; sleep 1
+tapt "Cibo"; tapt "Aggiungi un bicchiere"; tapt "Aggiungi un bicchiere"; tapt "Aggiungi un bicchiere"; adb shell input swipe 500 1500 500 1000 250; shot 75_acqua 2
+adb shell "am start -n $A --es say 'bevuto un bicchiere d acqua'"; shot 75b_acqua_voce 3; tapt "Fatto"
+tapt "Movimento"; adb shell input swipe 500 1700 500 700 250; shot 76_medicine 2; tapt "^Vitamina D"; shot 77_medicina 2; adb shell input keyevent 4; sleep 1
+tapt "Tempo"; adb shell input swipe 500 1700 500 300 200; adb shell input swipe 500 1700 500 300 200; shot 78_promemoria 2; tapt "Nuovo"; shot 78b_nuovo 2; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+tapt "Impostazioni"; shot 79_impostazioni 2; tapt "Spese ricorrenti"; shot 80_ricorrenti 2; tapt "^Netflix"; shot 81_ricorrente 2; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+adb shell dumpsys alarm | grep -A3 "$P" | head -30 > shots/alarm.txt; adb shell dumpsys notification --noredact | grep -iE "pkg=$P|android.title|android.text" | head -30 > shots/notif.txt
 adb logcat -d -b crash > shots/crash_debug.txt
 adb uninstall $P; adb logcat -c; adb install dbg/release.apk; for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $A | grep TotalTime; done > shots/avvio.txt; shot 21_release 3; adb shell input swipe 500 1800 500 300 200; tapt "Start"; tapt "Inizia"; shot 22_release_oggi 3; tapt "Time"; shot 29_release_tempo 2; tapt "Work"; shot 29b_release_creata 2; tapt "Start Work"; shot 29c_release_avviata 3
 adb logcat -d -b crash > shots/crash_release.txt; adb logcat -d | grep -iE "$P|AndroidRuntime" | tail -60 > shots/log.txt; true

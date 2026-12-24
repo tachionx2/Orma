@@ -63,6 +63,7 @@ private val Ink = Color(0xFF141413)
                 Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(.15f)).clickable(role = Role.Button) { edit = Task("", "") }.padding(start = 10.dp, end = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); T(tr("Nuova", "New"), w = FontWeight.Medium) }
             }
         }) }
+        if (Store.tasks.isEmpty()) item { NotesBlock() }
         if (Store.tasks.isNotEmpty()) item {
             if (all.map { it.task }.distinct().size > 1 || only != null) Row(Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
                 Chip(tr("Tutte", "All"), only == null) { only = null }; all.map { it.task }.distinct().mapNotNull { Store.task(it) }.sortedBy { it.sort }.forEach { t -> Chip(t.name, only == t.id) { only = if (only == t.id) null else t.id } } }
@@ -70,6 +71,7 @@ private val Ink = Color(0xFF141413)
             if (sum - real > 60000) Dim(tr("La somma supera il tempo reale perché alcune attività si sono sovrapposte.", "The sum is more than real time because some activities overlapped."), pad.padding(top = 12.dp))
             val by = all.groupBy { it.task }.map { (t, l) -> t to TimeStats.sum(l, from, to) }.filter { it.second >= 30000 }.sortedByDescending { it.second }; val tot = by.sumOf { it.second }
             if (by.isNotEmpty() && only == null) Column(pad) { Head(tr("Dove va il tempo", "Where time goes")); by.forEach { (t, x) -> Meter(Store.task(t)?.name ?: "?", "${Fmt.dur(x)}, ${Fmt.n(x * 100.0 / tot)}%", x.toDouble() / by[0].second, taskColor(t)) } }
+            NotesBlock()
             Row(pad.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Registrazioni", "Entries")); ExportMenu { all, pdf -> export(all, pdf, a, b, exportName(r, a, b)) } }
             Btn(tr("Aggiungi a mano", "Add by hand"), pad.fillMaxWidth().padding(vertical = 6.dp), soft = true) { add = true }
             if (here.isEmpty()) Dim(tr("Niente registrato in questo periodo.", "Nothing logged in this period."), pad.padding(top = 8.dp))

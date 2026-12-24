@@ -1,0 +1,54 @@
+package com.tachionx.orma
+
+import com.tachionx.orma.core.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+
+class PlanTest {
+    private val today = LocalDate.of(2026, 12, 23)          // a Wednesday
+    private fun say(s: String, now: Int = 11 * 60): String = Remind.parse(s, today, now)?.let { "${it.text} | ${it.day} | %d:%02d".format(it.minute / 60, it.minute % 60) } ?: "-"
+    private fun check(vararg p: Pair<String, String>) { val bad = p.mapNotNull { (s, w) -> val g = say(s); if (g == w) null else "$s -> $g (wanted $w)" }; assertTrue(bad.joinToString("\n"), bad.isEmpty()) }
+
+    @Test fun remindersInItalian() = check(
+        "ricordami di chiamare il medico domani alle 10" to "Chiamare il medico | 2026-12-24 | 10:00",
+        "Ricordami domani alle 17:30 di comprare il latte" to "Comprare il latte | 2026-12-24 | 17:30",
+        "ricordami tra 2 ore di spegnere il forno" to "Spegnere il forno | 2026-12-23 | 13:00",
+        "ricordami tra mezz'ora di girare l'arrosto" to "Girare l'arrosto | 2026-12-23 | 11:30",
+        "ricordami di prendere il pane" to "Prendere il pane | 2026-12-23 | 12:00",
+        "ricordami venerdì di pagare l'affitto" to "Pagare l'affitto | 2026-12-25 | 9:00",
+        "ricordami stasera alle 9 di chiamare Luca" to "Chiamare Luca | 2026-12-23 | 21:00",
+        "ricordami alle 8 di buttare la spazzatura" to "Buttare la spazzatura | 2026-12-23 | 20:00",
+        "ricordami alle 10 di telefonare" to "Telefonare | 2026-12-23 | 22:00",
+        "ricordami il 15 gennaio di rinnovare il bollo" to "Rinnovare il bollo | 2027-01-15 | 9:00",
+        "ricordami dopodomani mattina la riunione" to "La riunione | 2026-12-25 | 9:00",
+        "ricordami il dentista lunedì alle 3 del pomeriggio" to "Il dentista | 2026-12-28 | 15:00",
+        "promemoria: bolletta della luce domani" to "Bolletta della luce | 2026-12-24 | 9:00",
+        "ricordami di chiamare la banca domani alle 9 e mezza" to "Chiamare la banca | 2026-12-24 | 9:30",
+        "ricordami domani sera di innaffiare le piante" to "Innaffiare le piante | 2026-12-24 | 20:00",
+        "ricordami a mezzogiorno di mangiare" to "Mangiare | 2026-12-23 | 12:00",
+        "ho speso 12 euro di benzina" to "-", "lavoro dalle 9 alle 12" to "-")
+
+    @Test fun remindersInEnglish() = check(
+        "remind me to call mom tomorrow at 9" to "Call mom | 2026-12-24 | 9:00",
+        "remind me in half an hour to check the oven" to "Check the oven | 2026-12-23 | 11:30",
+        "remind me to pay rent on friday at 6 pm" to "Pay rent | 2026-12-25 | 18:00",
+        "remind me in 3 days to renew the pass" to "Renew the pass | 2026-12-26 | 9:00",
+        "remind me at 4:15 pm to leave" to "Leave | 2026-12-23 | 16:15",
+        "spent 12 euros on petrol" to "-")
+
+    @Test fun repeatedCostsAreWrittenOnceEach() {
+        val r = Repeat("a", "Netflix", -1299, "abbonamenti", 5, 1, LocalDate.of(2026, 10, 5).toEpochDay())
+        val (days, next) = Plan.due(r, today); assertEquals(listOf(LocalDate.of(2026, 10, 5), LocalDate.of(2026, 11, 5), LocalDate.of(2026, 12, 5)), days); assertEquals(LocalDate.of(2027, 1, 5), next)
+        val (none, same) = Plan.due(r.copy(next = next.toEpochDay()), today); assertTrue(none.isEmpty()); assertEquals(next, same)
+        val y = Plan.due(Repeat("b", "Bollo", -20000, "auto", 20, 12, LocalDate.of(2026, 12, 20).toEpochDay()), today); assertEquals(1, y.first.size); assertEquals(LocalDate.of(2027, 12, 20), y.second)
+        assertEquals(LocalDate.of(2026, 12, 28), Plan.first(31, today)); assertEquals(LocalDate.of(2027, 1, 5), Plan.first(5, today)); assertEquals(today, Plan.first(23, today))
+        assertEquals(1299L + 20000 / 12, Plan.perMonth(listOf(r, Repeat("b", "Bollo", -20000, "auto", 20, 12), Repeat("c", "Stipendio", 250000, "", 27), r.copy(id = "d", on = false))))
+    }
+
+    @Test fun goalsSayWhatToPutAside() {
+        assertEquals(12858L, Plan.monthly(Goal("g", "Vacanza", 150000, 60000, LocalDate.of(2027, 6, 15).toEpochDay()), today))
+        assertEquals(0L, Plan.monthly(Goal("g", "Vacanza", 150000, 150000, LocalDate.of(2027, 6, 15).toEpochDay()), today)); assertEquals(0L, Plan.monthly(Goal("g", "Vacanza", 150000, 0), today))
+        assertEquals(90000L, Plan.monthly(Goal("g", "Vacanza", 150000, 60000, LocalDate.of(2026, 11, 1).toEpochDay()), today))
+    }
+}
