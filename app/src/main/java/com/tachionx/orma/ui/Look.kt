@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,12 +54,21 @@ object Fmt {
     fun parse(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull()
 }
 
-class Pal(val dark: Boolean, val bg: Color, val ink: Color, val dim: Color, val line: Color, val soft: Color, val money: Color, val food: Color, val move: Color, val time: Color)
-private val Light = Pal(false, Color.White, Color(0xFF141413), Color(0xFF62615D), Color(0xFFE6E5E1), Color(0xFFF4F3F0), Color(0xFF1D49F0), Color(0xFFCF3A1C), Color(0xFF00736A), Color(0xFF86286A))
-private val Dark = Pal(true, Color(0xFF111110), Color(0xFFF4F3F0), Color(0xFFA5A39C), Color(0xFF2C2B29), Color(0xFF1D1C1B), Color(0xFF1A3CC4), Color(0xFFA92E15), Color(0xFF005C55), Color(0xFF6C2056))
+class Pal(val dark: Boolean, val bg: Color, val ink: Color, val dim: Color, val line: Color, val soft: Color, val money: Color, val food: Color, val move: Color, val time: Color,
+    /** Where each section colour drifts to on its large fields and bars: a near hue, never another section. */
+    val money2: Color, val food2: Color, val move2: Color, val time2: Color)
+private val Light = Pal(false, Color.White, Color(0xFF141413), Color(0xFF62615D), Color(0xFFE6E5E1), Color(0xFFF4F3F0), Color(0xFF2F54EB), Color(0xFFE5284F), Color(0xFF05806A), Color(0xFF7B34E6),
+    Color(0xFF6D4AFF), Color(0xFFE64A19), Color(0xFF0A8C99), Color(0xFFC92A9E))
+private val Dark = Pal(true, Color(0xFF111110), Color(0xFFF4F3F0), Color(0xFFA5A39C), Color(0xFF2C2B29), Color(0xFF1D1C1B), Color(0xFF2443C9), Color(0xFFC21F41), Color(0xFF046B58), Color(0xFF6529C2),
+    Color(0xFF5A3CDB), Color(0xFFC7421A), Color(0xFF08747F), Color(0xFFA82284))
 val taskColors = listOf(Color(0xFFFF6A45), Color(0xFFF2B01E), Color(0xFF2FB784), Color(0xFF4C8DFF), Color(0xFFFF7FBF), Color(0xFFA98BFF), Color(0xFF25BFC4), Color(0xFFC99767))
 fun taskColor(id: String) = taskColors[(Store.task(id)?.color ?: 0).mod(8)]
 val LocalPal = staticCompositionLocalOf { Light }
+private fun Pal.next(c: Color) = when (c) { money -> money2; food -> food2; move -> move2; time -> time2; else -> c }
+/** A section colour as a soft diagonal wash, for the large coloured fields. Any other colour stays flat. */
+@Composable @ReadOnlyComposable fun wash(c: Color): Brush = pal.next(c).let { if (it == c) SolidColor(c) else Brush.linearGradient(listOf(c, it)) }
+/** The same drift left to right, for thin bars. */
+@Composable @ReadOnlyComposable fun streak(c: Color): Brush = pal.next(c).let { if (it == c) SolidColor(c) else Brush.horizontalGradient(listOf(c, it)) }
 val pal: Pal @Composable @ReadOnlyComposable get() = LocalPal.current
 val Grotesk = FontFamily(Font(R.font.grotesk_400, FontWeight.Normal), Font(R.font.grotesk_500, FontWeight.Medium), Font(R.font.grotesk_600, FontWeight.SemiBold), Font(R.font.grotesk_700, FontWeight.Bold))
 
@@ -123,7 +133,7 @@ val tight: Boolean @Composable @ReadOnlyComposable get() = androidx.compose.ui.p
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { T(n, Modifier.weight(1f)); Dim(v) }
     Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(pal.soft)) {
         if (zone != null) Row(Modifier.fillMaxSize()) { if (zone.start > 0f) Spacer(Modifier.weight(zone.start)); Box(Modifier.weight(zone.endInclusive - zone.start).fillMaxHeight().background(pal.dim.copy(.35f))); if (zone.endInclusive < 1f) Spacer(Modifier.weight(1f - zone.endInclusive)) }
-        Box(Modifier.fillMaxWidth(part.coerceIn(0.0, 1.0).toFloat()).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(c))
+        Box(Modifier.fillMaxWidth(part.coerceIn(0.0, 1.0).toFloat()).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(streak(c)))
     }
 }
 
