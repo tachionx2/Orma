@@ -7,7 +7,7 @@ import java.time.LocalDate
 
 class PlanTest {
     private val today = LocalDate.of(2026, 12, 23)          // a Wednesday
-    private fun say(s: String, now: Int = 11 * 60): String = Remind.parse(s, today, now)?.let { "${it.text} | ${it.day} | %d:%02d".format(it.minute / 60, it.minute % 60) + (if (it.every > 0) " | ${it.every}" else "") + (if (it.days > 0) " | d${it.days}" else "") + (if (it.until > 0) " | u${LocalDate.ofEpochDay(it.until)}" else "") + (if (it.step > 1) " | x${it.step}" else "") + (if (it.nth > 0) " | n${it.nth}" else "") } ?: "-"
+    private fun say(s: String, now: Int = 11 * 60): String = Remind.parse(s, today, now)?.let { "${it.text} | ${it.day} | %d:%02d".format(it.minute / 60, it.minute % 60) + (if (it.every > 0) " | ${it.every}" else "") + (if (it.days > 0) " | d${it.days}" else "") + (if (it.until > 0) " | u${LocalDate.ofEpochDay(it.until)}" else "") + (if (it.step > 1) " | x${it.step}" else "") + (if (it.nth > 0) " | n${it.nth}" else "") + (if (it.skips.isNotEmpty()) " | s" + it.skips.joinToString(",") { d -> LocalDate.ofEpochDay(d).toString() } else "") } ?: "-"
     private fun check(vararg p: Pair<String, String>) { val bad = p.mapNotNull { (s, w) -> val g = say(s); if (g == w) null else "$s -> $g (wanted $w)" }; assertTrue(bad.joinToString("\n"), bad.isEmpty()) }
 
     @Test fun remindersInItalian() = check(
@@ -76,6 +76,12 @@ class PlanTest {
         "remind me every 3 months to check the smoke alarm" to "Check the smoke alarm | 2026-12-24 | 9:00 | 30 | x3",
         "remind me every other day at 8 pm to stretch" to "Stretch | 2026-12-23 | 20:00 | 1 | x2",
         "remind me every 2 weeks on monday and friday at 9 the standup until june" to "The standup | 2026-12-25 | 9:00 | 7 | d17 | u2027-06-30 | x2")
+        check(
+        "ricordami ogni mercoledì alle 18 il corso tranne il 30 dicembre" to "Il corso | 2026-12-23 | 18:00 | 7 | s2026-12-30",
+        "ricordami ogni mercoledì alle 18 il corso tranne il 30 dicembre e il 6 gennaio" to "Il corso | 2026-12-23 | 18:00 | 7 | s2026-12-30,2027-01-06",
+        "ricordami ogni giorno alle 8 la colazione escluso il 25 dicembre, il 26 dicembre e il 1 gennaio fino al 10 gennaio" to "La colazione | 2026-12-24 | 8:00 | 1 | u2027-01-10 | s2026-12-25,2026-12-26,2027-01-01",
+        "remind me every friday at 5 pm yoga except december 25" to "Yoga | 2027-01-01 | 17:00 | 7 | s2026-12-25",
+        "remind me every monday at 9 the sync but not on 28/12" to "The sync | 2027-01-04 | 9:00 | 7 | s2026-12-28")
         assertEquals(LocalDate.of(2027, 2, 1), Plan.after(LocalDate.of(2027, 1, 4), 30, 0, 1, 1)); assertEquals(LocalDate.of(2027, 1, 29), Plan.after(LocalDate.of(2026, 12, 25), 30, 0, 1, 5))
         assertEquals(LocalDate.of(2027, 1, 14), Plan.after(LocalDate.of(2026, 12, 24), 7, 0, 3)); assertEquals(LocalDate.of(2026, 12, 26), Plan.after(LocalDate.of(2026, 12, 24), 1, 0, 2))
         assertEquals(LocalDate.of(2027, 1, 11), Plan.after(LocalDate.of(2026, 12, 24), 7, 9, 3)); assertEquals(LocalDate.of(2027, 6, 24), Plan.after(LocalDate.of(2026, 12, 24), 30, 0, 6))

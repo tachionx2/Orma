@@ -135,7 +135,7 @@ private class Shown(val ids: List<Long>, val unknown: List<String> = emptyList()
         // "ricordami di…" is a reminder, not something that happened
         val z = java.time.LocalTime.now(Store.zone); Remind.parse(s, Store.today(), z.hour * 60 + z.minute)?.let { m -> fm.clearFocus(); q = ""
             if (m.text.isBlank()) { toast(tr("Dimmi anche cosa devo ricordarti.", "Tell me what to remind you of, too.")); return }
-            val n = Note(Store.id(), m.text, Store.minute(m.day, m.minute), Store.s.lead, every = m.every, days = m.days, until = m.until, step = m.step, nth = m.nth); saveNote(act, n); memo = Store.x.notes.firstOrNull { it.id == n.id } ?: n
+            val n = Note(Store.id(), m.text, Store.minute(m.day, m.minute), Store.s.lead, every = m.every, days = m.days, until = m.until, step = m.step, nth = m.nth, skips = m.skips); saveNote(act, n); memo = Store.x.notes.firstOrNull { it.id == n.id } ?: n
             if (!Alerts.allowed(act)) { after = { Due.plan(act) }; bell.launch("android.permission.POST_NOTIFICATIONS") }; return }
         val r = Store.parse(s); fm.clearFocus(); q = ""
         r.startSport?.let { begin = it; nav.go(3); return }

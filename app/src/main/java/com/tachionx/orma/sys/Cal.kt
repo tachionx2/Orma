@@ -36,6 +36,9 @@ object Cal {
                 val pace = (if (n.every == 14) 2 else n.step).let { if (it > 1) ";INTERVAL=$it" else "" }
                 val which = if (n.every == 30 && n.nth != 0) ";BYDAY=" + (if (n.nth >= 5) "-1" else n.nth.toString()) + listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU")[java.time.Instant.ofEpochMilli(n.at).atZone(java.time.ZoneId.systemDefault()).dayOfWeek.value - 1] else ""
                 val rule = when (n.every) { 1 -> "FREQ=DAILY$pace"; 5 -> "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"; 7, 14 -> "FREQ=WEEKLY$pace$by"; 30 -> "FREQ=MONTHLY$pace$which"; 365 -> "FREQ=YEARLY$pace"; else -> null }?.plus(end)
+                val z = java.time.Instant.ofEpochMilli(n.at).atZone(java.time.ZoneId.systemDefault())
+                val out = n.skips.joinToString(",") { java.time.LocalDate.ofEpochDay(it).atTime(z.toLocalTime()).atZone(z.zone).withZoneSameInstant(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")) }
+                if (rule != null && out.isNotEmpty()) put(Events.EXDATE, out) else putNull(Events.EXDATE)
                 if (rule != null) { put(Events.RRULE, rule); put(Events.DURATION, "PT30M"); putNull(Events.DTEND) } else { putNull(Events.RRULE); putNull(Events.DURATION); put(Events.DTEND, n.at + 30 * 60000L) } }
             if (n.event > 0 && c.contentResolver.update(ContentUris.withAppendedId(Events.CONTENT_URI, n.event), v, null, null) > 0) n.event
             else { val cal = calendar(c); if (cal == null) 0L else { v.put(Events.CALENDAR_ID, cal); v.put(Events.DESCRIPTION, "Orma"); c.contentResolver.insert(Events.CONTENT_URI, v)?.lastPathSegment?.toLongOrNull() ?: 0L } }

@@ -14,7 +14,7 @@ data class Extra(val goals: List<Goal> = emptyList(), val repeats: List<Repeat> 
     fun json() = JSONObject().apply {
         put("goals", JSONArray(goals.map { JSONArray(listOf(it.id, it.name, it.target, it.saved, it.due)) }))
         put("repeats", JSONArray(repeats.map { JSONArray(listOf(it.id, it.note, it.amount, it.cat, it.day, it.months, it.next, it.on)) }))
-        put("notes", JSONArray(notes.map { JSONArray(listOf(it.id, it.text, it.at, it.lead, it.done, it.told, it.event, it.every, it.days, it.until, it.step, it.nth)) }))
+        put("notes", JSONArray(notes.map { JSONArray(listOf(it.id, it.text, it.at, it.lead, it.done, it.told, it.event, it.every, it.days, it.until, it.step, it.nth, JSONArray(it.skips))) }))
         put("meds", JSONArray(meds.map { JSONArray(listOf(it.id, it.name, JSONArray(it.times), it.on)) }))
         put("taken", JSONArray(taken.toList()))
     }
@@ -26,7 +26,7 @@ data class Extra(val goals: List<Goal> = emptyList(), val repeats: List<Repeat> 
             return Extra(
                 all("goals") { Goal(it.getString(0), it.getString(1), it.getLong(2), it.getLong(3), it.getLong(4)) },
                 all("repeats") { Repeat(it.getString(0), it.getString(1), it.getLong(2), it.getString(3), it.getInt(4), it.getInt(5), it.getLong(6), it.getBoolean(7)) },
-                all("notes") { Note(it.getString(0), it.getString(1), it.getLong(2), it.getInt(3), it.getBoolean(4), it.getBoolean(5), it.optLong(6), it.optInt(7), it.optInt(8), it.optLong(9), it.optInt(10, 1).coerceAtLeast(1), it.optInt(11)) },
+                all("notes") { Note(it.getString(0), it.getString(1), it.getLong(2), it.getInt(3), it.getBoolean(4), it.getBoolean(5), it.optLong(6), it.optInt(7), it.optInt(8), it.optLong(9), it.optInt(10, 1).coerceAtLeast(1), it.optInt(11), it.optJSONArray(12)?.let { a -> (0 until a.length()).map { i -> a.getLong(i) } } ?: emptyList()) },
                 all("meds") { a -> Med(a.getString(0), a.getString(1), a.getJSONArray(2).let { t -> (0 until t.length()).map { t.getInt(it) } }, a.getBoolean(3)) },
                 j.optJSONArray("taken")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet())
         }

@@ -127,7 +127,14 @@ private fun rhythmOf(n: Note): String { val k = if (n.every == 14) 2 else n.step
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(6.dp)) { dows().forEachIndexed { i, d -> val on = set shr i and 1 == 1
                 Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (on) pal.ink else pal.soft).clickable(role = Role.Checkbox) { val k = set xor (1 shl i); if (k != 0) n = n.copy(days = if (Integer.bitCount(k) == 1 && k == own) 0 else k) }.semantics { contentDescription = java.time.DayOfWeek.of(i + 1).getDisplayName(java.time.format.TextStyle.FULL, Fmt.loc) + if (on) tr(", scelto", ", chosen") else "" }, Alignment.Center) { T(d.take(3), size = 13, w = FontWeight.Medium, c = if (on) pal.bg else pal.ink, lines = 1) } } } }
         if (n.every > 0) { Line(tr("Fino al", "Until"), if (n.until > 0) LocalDate.ofEpochDay(n.until).format(DateTimeFormatter.ofPattern("d MMM yyyy", Fmt.loc)) else tr("Sempre", "Always")) { pick = 3 }
-            if (n.until > 0) Dim(tr("Togli la data di fine", "Remove the end date"), Modifier.clickable(role = Role.Button) { n = n.copy(until = 0) }.padding(vertical = 8.dp)) }
+            if (n.until > 0) Dim(tr("Togli la data di fine", "Remove the end date"), Modifier.clickable(role = Role.Button) { n = n.copy(until = 0) }.padding(vertical = 8.dp))
+            // the coming turns: tap the ones known not to happen
+            val turns = remember(n.at, n.every, n.days, n.step, n.nth, n.until, n.skips) { val l = ArrayList<LocalDate>(); var d = z.toLocalDate(); var k = 0
+                while (k++ < 10 && (n.until <= 0 || d.toEpochDay() <= n.until)) { l.add(d); d = Plan.after(d, n.every, if (n.every == 7) n.days else 0, n.step, n.nth) }
+                (l + n.skips.map { LocalDate.ofEpochDay(it) }).distinct().sorted() }
+            T(tr("Date da saltare", "Dates to skip"), Modifier.padding(top = 12.dp)); Dim(tr("Tocca quelle in cui non serve.", "Tap the ones you do not need."), Modifier.padding(bottom = 8.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { turns.forEach { d -> val e = d.toEpochDay(); val off = e in n.skips
+                Chip(d.format(DateTimeFormatter.ofPattern(if (d.year == Store.today().year) "EEE d MMM" else "d MMM yy", Fmt.loc)), off) { n = n.copy(skips = if (off) n.skips - e else (n.skips + e).sorted()) } } } }
         T(tr("Avvisami", "Tell me"), Modifier.padding(top = 12.dp, bottom = 8.dp)); Seg(leads.map { it.second }, leads.indexOfFirst { it.first == n.lead }.coerceAtLeast(0), field = false) { n = n.copy(lead = leads[it].first) }
         if (n.lead > 0) Dim(tr("Prima dell’ora indicata.", "Before the time set."), Modifier.padding(top = 4.dp))
         Toggle(tr("Anche nel calendario del telefono", "Also in the phone’s calendar"), Store.s.cal && Cal.allowed(c), tr("Per esempio Google Calendar", "Google Calendar, for example")) { on -> if (on) Ask.calendar { Store.set(Store.s.copy(cal = true)) } else Store.set(Store.s.copy(cal = false)) }
@@ -140,6 +147,8 @@ private fun rhythmOf(n: Note): String { val k = if (n.every == 14) 2 else n.step
                 var m = n.copy(text = n.text.trim(), event = keep, days = if (n.every == 7 || n.every == 14) n.days else 0, until = if (n.every > 0) n.until else 0, step = if (n.every == 1 || n.every == 7 || n.every == 30 || n.every == 365) n.step else 1,
                     nth = if (n.every == 30 && n.nth != 0) Plan.nthOf(z.toLocalDate(), n.nth == 5) else 0)
                 if (m.days != 0) { var d = z.toLocalDate(); while (m.days shr (d.dayOfWeek.value - 1) and 1 == 0) d = d.plusDays(1); m = m.copy(at = Store.minute(d, z.hour * 60 + z.minute)) }
+                m = m.copy(skips = if (m.every > 0) m.skips.filter { it >= Store.today().toEpochDay() } else emptyList())
+                if (m.every > 0 && Instant.ofEpochMilli(m.at).atZone(Store.zone).toLocalDate().toEpochDay() in m.skips) m = m.copy(at = Store.later(m))
                 saveNote(c, m.copy(done = m.done && !(m.every > 0 && !Store.over(m, m.at)))); close() } }
         }
     }

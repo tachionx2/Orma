@@ -15,7 +15,9 @@ data class Note(val id: String, val text: String, val at: Long, val lead: Int = 
     /** For a weekly rhythm on several days: the weekdays, bit 0 Monday. [until] is the last day of the series, 0 for no end. */
     val days: Int = 0, val until: Long = 0,
     /** [step] makes it every second, third… day, week, month or year. [nth] with a monthly rhythm keeps it on the first to fourth (1 to 4) or last (5) such weekday. */
-    val step: Int = 1, val nth: Int = 0)
+    val step: Int = 1, val nth: Int = 0,
+    /** Days of the series known in advance to be left out. */
+    val skips: List<Long> = emptyList())
 /** [times] are minutes from midnight, every day. */
 data class Med(val id: String, val name: String, val times: List<Int>, val on: Boolean = true)
 
@@ -62,7 +64,7 @@ object Plan {
 
 /** "ricordami di chiamare il medico domani alle 10": what to remember, and when. */
 object Remind {
-    class Said(val text: String, val day: LocalDate, val minute: Int, val timed: Boolean, val every: Int = 0, val days: Int = 0, val until: Long = 0, val step: Int = 1, val nth: Int = 0)
+    class Said(val text: String, val day: LocalDate, val minute: Int, val timed: Boolean, val every: Int = 0, val days: Int = 0, val until: Long = 0, val step: Int = 1, val nth: Int = 0, val skips: List<Long> = emptyList())
 
     private val I = setOf(RegexOption.IGNORE_CASE)
     private val LEAD = Regex("^\\s*(?:per favore[, ]+|please[, ]+)?(?:ricordami|ricordati|ricordarmi|ricorda|promemoria|memo|remind me|reminder|remember)\\b[:, ]*(?:(?:di|che|to|that|about)\\b ?)?", I)
@@ -105,6 +107,9 @@ object Remind {
     private val EACH_OTHER = Regex("\\b(?:every\\s+(?:other|second)\\s+(day|month|year)|a\\s+(giorni|mesi|anni)\\s+altern[ie])\\b", I)
     private const val ORD = "primo|prima|secondo|seconda|terzo|terza|quarto|quarta|ultimo|ultima|first|second|third|fourth|last|1°|2°|3°|4°|1st|2nd|3rd|4th"
     private val NTH = Regex("(?<![\\p{L}\\d])(?:($EACH)\\s+|il\\s+|l['’]\\s?|(?:on\\s+)?the\\s+)?($ORD)\\s+(luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b(\\s+(?:del\\s+mese|di\\s+(?:ogni|ciascun)\\s+mese|of\\s+(?:the|every|each)\\s+month)\\b)?", I)
+    private const val ONE = "(?:\\d{1,2}(?:st|nd|rd|th|°|º)?\\s+(?:di\\s+|of\\s+)?(?:$MONTHS)\\b(?:\\s+\\d{4})?|(?:$MONTHS)\\s+\\d{1,2}(?:st|nd|rd|th)?\\b|\\d{1,2}/\\d{1,2})"
+    private val EX_DATE = Regex("(\\d{1,2})(?:st|nd|rd|th|°|º)?\\s+(?:di\\s+|of\\s+)?($MONTHS)\\b(?:\\s+(\\d{4}))?|($MONTHS)\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b|(\\d{1,2})/(\\d{1,2})", I)
+    private val EXCEPT = Regex("\\b(?:tranne|eccetto|escluso|esclusi|escludendo|salvo|ma\\s+non|except(?:\\s+on)?|but\\s+not(?:\\s+on)?|not\\s+on|skipping|skip)\\s+(?:il\\s+|l['’]\\s?|the\\s+)?$ONE(?:(?:\\s*,\\s*(?:e\\s+|and\\s+)?|\\s+(?:e|and)\\s+)(?:il\\s+|l['’]\\s?|the\\s+)?$ONE)*", I)
     private const val TO = "(?:fino\\s+al?(?:l['’])?|until|till)"
     private val UNTIL_DM = Regex("\\b$TO\\s*(?:il\\s+|the\\s+)?(\\d{1,2})(?:st|nd|rd|th|°|º)?\\s+(?:di\\s+|of\\s+)?($MONTHS)\\b(?:\\s+(\\d{4}))?", I)
     private val UNTIL_MD = Regex("\\b(?:until|till)\\s+($MONTHS)\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4}))?", I)
@@ -132,7 +137,7 @@ object Remind {
     fun parse(raw: String, today: LocalDate, nowMin: Int): Said? {
         val lead = LEAD.find(raw) ?: return null
         var s = raw.substring(lead.range.last + 1); val whole = s
-        var day: LocalDate? = null; var minute = -1; var plus = -1; var every = 0; var want: DayOfWeek? = null; var hint = -1; var mask = 0; var until: LocalDate? = null; var span: Pair<Int, String>? = null; var step = 1; var nth = 0
+        var day: LocalDate? = null; var minute = -1; var plus = -1; var every = 0; var want: DayOfWeek? = null; var hint = -1; var mask = 0; var until: LocalDate? = null; var span: Pair<Int, String>? = null; var step = 1; var nth = 0; val skips = ArrayList<Long>()
         fun take(r: Regex): MatchResult? = r.find(s)?.also { s = s.substring(0, it.range.first) + " " + s.substring(it.range.last + 1) }
 
         take(IN_HALF)?.let { plus = 30 }
@@ -165,6 +170,9 @@ object Remind {
             if (every > 0) {      // "fino al 30 giugno", "per 3 mesi": where the series stops
                 fun ymd(d: Int, m: Int, y: Int?): LocalDate? = runCatching { LocalDate.of(y?.let { if (it < 100) 2000 + it else it } ?: today.year, m, d) }.getOrNull()?.let { if (y == null && it.isBefore(today)) it.plusYears(1) else it }
                 fun mon(w: String) = MONTH_LIST.indexOf(w.lowercase()) % 12 + 1
+                // "tranne il 30 dicembre e il 6 gennaio": days known in advance to be left out
+                take(EXCEPT)?.let { m -> EX_DATE.findAll(m.value).forEach { x -> val g = x.groupValues
+                    (if (g[1].isNotEmpty()) ymd(g[1].toInt(), mon(g[2]), g[3].toIntOrNull()) else if (g[4].isNotEmpty()) ymd(g[5].toInt(), mon(g[4]), null) else ymd(g[6].toInt(), g[7].toInt(), null))?.let { skips.add(it.toEpochDay()) } } }
                 UNTIL_DM.find(s)?.let { m -> ymd(m.groupValues[1].toInt(), mon(m.groupValues[2]), m.groupValues[3].toIntOrNull())?.let { until = it; take(UNTIL_DM) } }
                 if (until == null) UNTIL_MD.find(s)?.let { m -> ymd(m.groupValues[2].toInt(), mon(m.groupValues[1]), m.groupValues[3].toIntOrNull())?.let { until = it; take(UNTIL_MD) } }
                 if (until == null) UNTIL_SLASH.find(s)?.let { m -> ymd(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toIntOrNull())?.let { until = it; take(UNTIL_SLASH) } }
@@ -219,6 +227,8 @@ object Remind {
         if (minute < 0) minute = if (day == null || day == today) ((nowMin + 60 + 4) / 5 * 5).let { if (it >= 1440) { day = today.plusDays(1); 540 } else it } else 540
         var t = s; repeat(3) { t = TAIL.replace(EDGE.replace(SP.replace(t, " "), ""), "") }; t = HEAD.replace(t, "")
         span?.let { (n, u) -> val d0 = day ?: today; until = (if (u.startsWith("giorn") || u.startsWith("day")) d0.plusDays(n.toLong()) else if (u.startsWith("sett") || u.startsWith("week")) d0.plusWeeks(n.toLong()) else if (u.startsWith("mes") || u.startsWith("month")) d0.plusMonths(n.toLong()) else d0.plusYears(n.toLong())).minusDays(1) }
-        return Said(Txt.cap(t.trim()), day ?: today, minute, timed, every, if (Integer.bitCount(mask) >= 2) mask else 0, until?.toEpochDay() ?: 0, if (every in setOf(1, 7, 30, 365)) step else 1, if (every == 30) nth else 0)
+        val days = if (Integer.bitCount(mask) >= 2) mask else 0; val pace = if (every in setOf(1, 7, 30, 365)) step else 1; val which = if (every == 30) nth else 0
+        if (every > 0 && skips.isNotEmpty()) { var d = day ?: today; var k = 0; while (d.toEpochDay() in skips && k++ < 60) d = Plan.after(d, every, days, pace, which); day = d }
+        return Said(Txt.cap(t.trim()), day ?: today, minute, timed, every, if (Integer.bitCount(mask) >= 2) mask else 0, until?.toEpochDay() ?: 0, pace, which, skips.distinct().sorted())
     }
 }
