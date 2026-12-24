@@ -69,13 +69,13 @@ internal val pad = Modifier.padding(horizontal = 20.dp)
         item { Band(pal.move, tr("Passi di oggi", "Steps today"), false, Fmt.n(steps.toDouble()), "", "${Fmt.n(Body.stepKm(steps, d.fast, me), 1)} km, " + tr("obiettivo ", "goal ") + Fmt.n(Store.s.stepGoal.toDouble()), steps.toDouble() / max(1, Store.s.stepGoal)) { nav.go(3) } }
         item { val run = Store.running; val now = ticking(run.isNotEmpty()); val z = Store.zone; val sp = remember(Store.rev, now / 1000) { TimeStats.spans(Store.entries, now) }; val a = TimeStats.at(d0, z)
             Band(pal.time, tr("Tempo di oggi", "Time today"), false, Fmt.dur(TimeStats.sum(sp, a, TimeStats.at(d0.plusDays(1), z))), "", if (run.isEmpty()) (if (Store.tasks.none { !it.hidden }) tr("Crea un’attività e misura quanto dura", "Create an activity and time it") else tr("Nessuna attività in corso", "Nothing running")) else tr("In corso: ", "Running: ") + run.joinToString(", ") { Store.task(it.cat)?.name ?: "" }, -1.0) { nav.go(4) } }
+        item { Todo() }
         // a quiet reminder, once a month at most: the copy is the only thing that survives a lost phone
         item { val s = Store.s; val now = System.currentTimeMillis(); val since = maxOf(s.lastBackup, s.backupSnooze).let { if (it > 0) it else Store.entries.lastOrNull()?.t ?: now }
             if (Store.entries.size >= 40 && now - since > 30L * 86400000) Column(pad.padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.soft).padding(16.dp, 14.dp)) {
                 T(if (s.lastBackup == 0L) tr("Non hai ancora salvato una copia dei tuoi dati.", "You haven’t saved a copy of your data yet.") else tr("Non salvi una copia dei tuoi dati da più di un mese.", "You haven’t saved a copy of your data for over a month."), w = FontWeight.SemiBold)
                 Dim(tr("Serve se cambi o perdi il telefono.", "You’ll need it if you change or lose your phone."))
                 Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) { Btn(tr("Salva ora", "Save now"), Modifier.weight(1f)) { backup() }; Btn(tr("Più tardi", "Later"), Modifier.weight(1f), bg = pal.bg, fg = pal.ink) { Store.set(Store.s.copy(backupSnooze = System.currentTimeMillis())) } } } }
-        item { Todo() }
         item { Head(tr("Registrato oggi", "Logged today"), pad); if (list.isEmpty()) Dim(tr("Tocca il microfono e di’ cosa hai speso, mangiato o fatto.", "Tap the microphone and say what you spent, ate or did."), pad) }
         rows(list, open)
     }
