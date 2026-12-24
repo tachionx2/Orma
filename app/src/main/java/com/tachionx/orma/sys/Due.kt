@@ -25,7 +25,7 @@ object Due {
         val due = x.notes.filter { !it.done && !it.told && it.at - it.lead * 60000L <= now }
         if (due.isNotEmpty()) {
             due.forEach { n -> Alerts.remind(c, nid(n.id), n.text.ifBlank { tr("Promemoria", "Reminder") }, (if (n.at - now > 90000) tr("Tra ${Fmt.dur(n.at - now)}, alle ", "In ${Fmt.dur(n.at - now)}, at ") else tr("Alle ", "At ")) + Fmt.hour(n.at)) }
-            val ids = due.map { it.id }.toSet(); Store.setX(Store.x.copy(notes = Store.x.notes.map { if (it.id in ids) it.copy(told = true) else it }))
+            val ids = due.map { it.id }.toSet(); Store.keep(Store.x.copy(notes = Store.x.notes.map { if (it.id in ids) it.copy(told = true) else it }))
         }
         val p = Store.sensor; val said = (p.getStringSet("meds", emptySet()) ?: emptySet()).filterTo(HashSet()) { it.split('|').getOrNull(1) == day.toString() }; var more = false
         x.meds.filter { it.on }.forEach { m -> m.times.forEach { t -> val k = Plan.key(m.id, day, t)

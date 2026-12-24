@@ -118,18 +118,18 @@ object Store {
     fun newDay() { val d = today(); if (seen != null && seen != d) { touch(); book() }; seen = d }
 
     /* ---- what looks ahead: goals, repeated costs, reminders, medicines ---- */
-    fun setX(n: Extra) { x = n; prefs().edit().putString("x", n.json().toString()).apply(); rev++ }
+    fun keep(n: Extra) { x = n; prefs().edit().putString("x", n.json().toString()).apply(); rev++ }
     fun id() = java.util.UUID.randomUUID().toString().take(8)
-    fun put(g: Goal) = setX(x.copy(goals = x.goals.filter { it.id != g.id } + g))
-    fun put(r: Repeat) = setX(x.copy(repeats = x.repeats.filter { it.id != r.id } + r)).also { book() }
-    fun put(n: Note) = setX(x.copy(notes = (x.notes.filter { it.id != n.id } + n).sortedBy { it.at }))
-    fun put(m: Med) = setX(x.copy(meds = x.meds.filter { it.id != m.id } + m.copy(times = m.times.distinct().sorted())))
-    fun dropGoal(id: String) = setX(x.copy(goals = x.goals.filter { it.id != id }))
-    fun dropRepeat(id: String) = setX(x.copy(repeats = x.repeats.filter { it.id != id }))
-    fun dropNote(id: String) = setX(x.copy(notes = x.notes.filter { it.id != id }))
-    fun dropMed(id: String) = setX(x.copy(meds = x.meds.filter { it.id != id }, taken = x.taken.filterNot { it.startsWith("$id|") }.toSet()))
+    fun put(g: Goal) = keep(x.copy(goals = x.goals.filter { it.id != g.id } + g))
+    fun put(r: Repeat) = keep(x.copy(repeats = x.repeats.filter { it.id != r.id } + r)).also { book() }
+    fun put(n: Note) = keep(x.copy(notes = (x.notes.filter { it.id != n.id } + n).sortedBy { it.at }))
+    fun put(m: Med) = keep(x.copy(meds = x.meds.filter { it.id != m.id } + m.copy(times = m.times.distinct().sorted())))
+    fun dropGoal(id: String) = keep(x.copy(goals = x.goals.filter { it.id != id }))
+    fun dropRepeat(id: String) = keep(x.copy(repeats = x.repeats.filter { it.id != id }))
+    fun dropNote(id: String) = keep(x.copy(notes = x.notes.filter { it.id != id }))
+    fun dropMed(id: String) = keep(x.copy(meds = x.meds.filter { it.id != id }, taken = x.taken.filterNot { it.startsWith("$id|") }.toSet()))
     fun took(med: String, minute: Int, yes: Boolean) { val k = Plan.key(med, today().toEpochDay(), minute); val old = today().toEpochDay() - 400
-        setX(x.copy(taken = (if (yes) x.taken + k else x.taken - k).filterTo(HashSet()) { (it.split('|').getOrNull(1)?.toLongOrNull() ?: 0) >= old })) }
+        keep(x.copy(taken = (if (yes) x.taken + k else x.taken - k).filterTo(HashSet()) { (it.split('|').getOrNull(1)?.toLongOrNull() ?: 0) >= old })) }
     /** Writes down the repeated costs that have come due, once each, however long the app stayed closed. */
     fun book(): Int {
         val d = today(); val known = cats.map { it.id }.toSet(); val out = ArrayList<Entry>(); var changed = false
@@ -236,7 +236,7 @@ object Store {
         photos?.listFiles()?.forEach { f -> val to = File(photoDir().apply { mkdirs() }, f.name); if (!to.exists()) f.copyTo(to) }; photos?.deleteRecursively()
         // what looks ahead: a full restore takes the copy's, a merge adds only what is not here yet; calendar rows belong to the phone they were made on
         val ex = Extra.of(j.optJSONObject("extra")).let { e -> e.copy(notes = e.notes.map { it.copy(event = 0) }) }
-        if (!merge) setX(ex) else setX(x.copy(goals = x.goals + ex.goals.filter { g -> x.goals.none { it.id == g.id || it.name == g.name && it.target == g.target } },
+        if (!merge) keep(ex) else keep(x.copy(goals = x.goals + ex.goals.filter { g -> x.goals.none { it.id == g.id || it.name == g.name && it.target == g.target } },
             repeats = x.repeats + ex.repeats.filter { r -> x.repeats.none { it.id == r.id || it.note == r.note && it.amount == r.amount && it.day == r.day } },
             notes = (x.notes + ex.notes.filter { n -> x.notes.none { it.id == n.id || it.text == n.text && it.at == n.at } }).sortedBy { it.at },
             meds = x.meds + ex.meds.filter { m -> x.meds.none { it.id == m.id || it.name == m.name } }, taken = x.taken + ex.taken))
