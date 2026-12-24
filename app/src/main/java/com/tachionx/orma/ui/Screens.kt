@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
@@ -48,7 +49,7 @@ class Nav {
 internal val pad = Modifier.padding(horizontal = 20.dp)
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Band(c: Color, label: String, over: Boolean, big: String, unit: String, sub: String, part: Double, on: () -> Unit) = Column(Modifier.padding(12.dp, 5.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(wash(c)).clickable(role = Role.Button, onClick = on).padding(18.dp, 13.dp)) {
+@Composable private fun Band(c: Color, label: String, over: Boolean, big: String, unit: String, sub: String, part: Double, on: () -> Unit) = Column(Modifier.padding(12.dp, 6.dp).fillMaxWidth().shadow(if (pal.dark) 0.dp else 10.dp, RoundedCornerShape(24.dp), clip = false, ambientColor = c, spotColor = c).clip(RoundedCornerShape(24.dp)).field(c).clickable(role = Role.Button, onClick = on).padding(18.dp, 13.dp)) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { T(label); if (over) Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(10.dp, 2.dp)) { T(tr("Oltre il limite", "Over the limit"), size = 14, w = FontWeight.SemiBold, c = Color(0xFF141413), lines = 1) } }
         Row(verticalAlignment = Alignment.Bottom) { T(big, size = 42, w = FontWeight.Bold, lines = 1); if (unit.isNotEmpty()) T(unit, Modifier.padding(start = 8.dp, bottom = 6.dp), 22, FontWeight.Bold) }
@@ -101,7 +102,7 @@ internal fun LazyListScope.rows(l: List<Entry>, open: (List<Long>) -> Unit) = it
 }
 
 /** The colour field every statistic starts with: period, number, chart. */
-@Composable internal fun Field0(nav: Nav, c: Color, a: LocalDate, b: LocalDate, k: List<Bucket>, big: String, sub: String, v: List<Double>, goal: Double, more: Boolean, fmt: (Double) -> String, first: Int = 1, top: @Composable () -> Unit = {}, extra: @Composable () -> Unit = {}) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)).background(wash(c)).padding(20.dp, 14.dp, 20.dp, 20.dp)) {
+@Composable internal fun Field0(nav: Nav, c: Color, a: LocalDate, b: LocalDate, k: List<Bucket>, big: String, sub: String, v: List<Double>, goal: Double, more: Boolean, fmt: (Double) -> String, first: Int = 1, top: @Composable () -> Unit = {}, extra: @Composable () -> Unit = {}) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).field(c).padding(20.dp, 14.dp, 20.dp, 20.dp)) {
     val today = Store.today(); var cal by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         top()

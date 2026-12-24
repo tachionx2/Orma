@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -52,7 +53,8 @@ fun full(r: Range, b: Bucket): String = when (r) {
         fun y(q: Double) = top + ((mx - q) / (mx - mn)).toFloat() * (size.height - top - bot)
         v.forEachIndexed { i, q ->
             val h = max(if (q != 0.0) 3.dp.toPx() else 1.5.dp.toPx(), abs(y(q) - y(0.0))); val a = if (sel >= 0) (if (sel == i) 1f else .35f) else if (goal > 0 && q > goal && more) 1f else .78f
-            drawRoundRect(Color.White, Offset(i * w + (w - bw) / 2, if (q < 0) y(0.0) else y(0.0) - h), Size(bw, h), CornerRadius(min(5.dp.toPx(), h / 2)), alpha = a)
+            val y0 = if (q < 0) y(0.0) else y(0.0) - h
+            drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = .74f)), y0, y0 + max(h, 1f)), Offset(i * w + (w - bw) / 2, y0), Size(bw, h), CornerRadius(min(min(8.dp.toPx(), bw / 2), h / 2)), alpha = a)
             val s = axis(r, i, b[i]); if (s.isNotEmpty()) { val t = tm.measure(s, st); drawText(t, topLeft = Offset((i * w + w / 2 - t.size.width / 2).coerceIn(0f, size.width - t.size.width), size.height - t.size.height)) }
         }
         if (goal > 0 && mn == 0.0) {
