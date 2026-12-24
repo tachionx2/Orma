@@ -124,6 +124,10 @@ object Store {
     fun put(r: Repeat) = keep(x.copy(repeats = x.repeats.filter { it.id != r.id } + r)).also { book() }
     fun put(n: Note) = keep(x.copy(notes = (x.notes.filter { it.id != n.id } + n).sortedBy { it.at }))
     fun put(m: Med) = keep(x.copy(meds = x.meds.filter { it.id != m.id } + m.copy(times = m.times.distinct().sorted())))
+    /** When a repeated reminder comes next after the time it holds. */
+    fun later(n: Note): Long { val z = Instant.ofEpochMilli(n.at).atZone(zone); return minute(Plan.after(z.toLocalDate(), n.every), z.hour * 60 + z.minute) }
+    /** Moves a repeated reminder past this turn, to the first time still to come. */
+    fun skip(n: Note): Note { val now = System.currentTimeMillis(); var t = later(n); var k = 0; while (t <= now && k++ < 800) t = later(n.copy(at = t)); return n.copy(at = t, told = false, done = false).also { put(it) } }
     fun dropGoal(id: String) = keep(x.copy(goals = x.goals.filter { it.id != id }))
     fun dropRepeat(id: String) = keep(x.copy(repeats = x.repeats.filter { it.id != id }))
     fun dropNote(id: String) = keep(x.copy(notes = x.notes.filter { it.id != id }))

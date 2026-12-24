@@ -9,7 +9,9 @@ data class Goal(val id: String, val name: String, val target: Long, val saved: L
 /** [amount] in cents, negative for a cost and positive for an income; [next] is the day it is written down next. */
 data class Repeat(val id: String, val note: String, val amount: Long, val cat: String, val day: Int, val months: Int = 1, val next: Long = 0, val on: Boolean = true)
 /** [at] when it is due, [lead] how many minutes earlier to say so, [event] its row in the phone's calendar or 0. */
-data class Note(val id: String, val text: String, val at: Long, val lead: Int = 0, val done: Boolean = false, val told: Boolean = false, val event: Long = 0)
+data class Note(val id: String, val text: String, val at: Long, val lead: Int = 0, val done: Boolean = false, val told: Boolean = false, val event: Long = 0,
+    /** 0 once; 1 every day, 5 Monday to Friday, 7 every week, 30 every month, 365 every year. Then [at] is the next time it comes. */
+    val every: Int = 0)
 /** [times] are minutes from midnight, every day. */
 data class Med(val id: String, val name: String, val times: List<Int>, val on: Boolean = true)
 
@@ -31,12 +33,15 @@ object Plan {
     }
     /** The cost of everything that repeats, as cents a month (incomes left out). */
     fun perMonth(l: List<Repeat>): Long = l.filter { it.on && it.amount < 0 }.sumOf { -it.amount / it.months.coerceIn(1, 12) }
+    /** The day a repeated reminder comes again after [d]. */
+    fun after(d: LocalDate, every: Int): LocalDate = when (every) { 5 -> { var x = d.plusDays(1); while (x.dayOfWeek.value > 5) x = x.plusDays(1); x }
+        7 -> d.plusDays(7); 30 -> d.plusMonths(1); 365 -> d.plusYears(1); else -> d.plusDays(1) }
     fun key(med: String, day: Long, minute: Int) = "$med|$day|$minute"
 }
 
 /** "ricordami di chiamare il medico domani alle 10": what to remember, and when. */
 object Remind {
-    class Said(val text: String, val day: LocalDate, val minute: Int, val timed: Boolean)
+    class Said(val text: String, val day: LocalDate, val minute: Int, val timed: Boolean, val every: Int = 0)
 
     private val I = setOf(RegexOption.IGNORE_CASE)
     private val LEAD = Regex("^\\s*(?:per favore[, ]+|please[, ]+)?(?:ricordami|ricordati|ricordarmi|ricorda|promemoria|memo|remind me|reminder|remember)\\b[:, ]*(?:(?:di|che|to|that|about)\\b ?)?", I)
@@ -63,6 +68,15 @@ object Remind {
     private val SLASH = Regex("\\b(?:il\\s+|on\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?\\b", I)
     private val DAY_ONLY = Regex("\\b(?:il\\s+giorno|il|on the)\\s+(\\d{1,2})(?:st|nd|rd|th|°|º)?\\b(?!\\s*[:.,]\\d)", I)
 
+    private const val EACH = "(?:ogni|tutti\\s+i|tutti\\s+gli|tutte\\s+le|every|each)"
+    private val EACH_DOW = listOf("luned[iì]|mondays?", "marted[iì]|tuesdays?", "mercoled[iì]|wednesdays?", "gioved[iì]|thursdays?", "venerd[iì]|fridays?", "sabat[oi]|saturdays?", "domenic(?:a|he)|sundays?")
+        .mapIndexed { i, d -> Regex("\\b(?:$EACH\\s+(?:$d)|(?:on\\s+)?${listOf("mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "sundays")[i]})\\b", I) }
+    private val WORKDAYS = Regex("\\b(?:$EACH\\s+giorn[oi]\\s+ferial[ei]|nei\\s+giorni\\s+feriali|dal\\s+luned[iì]\\s+al\\s+venerd[iì]|every\\s+weekday|on\\s+weekdays|(?:from\\s+)?monday\\s+to\\s+friday)\\b", I)
+    private val EACH_DAY = Regex("\\b(?:$EACH\\s+(?:giorn[oi]|day|mattin[ao]|mattine|ser[ae]|pomeriggio|pomeriggi|nott[ei]|morning|evening|afternoon|night)|daily)\\b", I)
+    private val EACH_WEEK = Regex("\\b(?:$EACH\\s+(?:settiman[ae]|week)|weekly)\\b", I)
+    private val EACH_DOM = Regex("\\b(?:ogni|every)\\s+(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:del\\s+mese|di\\s+ogni\\s+mese|of\\s+(?:the|every|each)\\s+month)\\b", I)
+    private val EACH_MONTH = Regex("\\b(?:(?:di\\s+|of\\s+)?$EACH\\s+(?:mes[ei]|month)|monthly)\\b", I)
+    private val EACH_YEAR = Regex("\\b(?:$EACH\\s+(?:ann[oi]|year)|yearly|annually)\\b", I)
     private val NOON = Regex("\\b(?:a\\s+|at\\s+)?(mezzogiorno|noon|midday|mezzanotte|midnight)\\b", I)
     private const val PART = "(?:\\s*(am|pm|a\\.m\\.|p\\.m\\.|di mattina|del mattino|della mattina|in the morning|di sera|della sera|in the evening|di pomeriggio|del pomeriggio|in the afternoon|di notte|at night))?"
     private val CLOCK = Regex("\\b(?:alle\\s+ore|alle|all['’]|verso\\s+le|per\\s+le|ore|at|around)\\s*$N(?:\\s*[:.,]\\s*(\\d{2})|\\s+(?:e|and)\\s+(\\d{1,2}|mezz[ao]|un\\s+quarto|trenta|quindici|half|a\\s+quarter)|\\s+(meno\\s+un\\s+quarto))?$PART(?![\\d/])", I)
@@ -77,7 +91,7 @@ object Remind {
     fun parse(raw: String, today: LocalDate, nowMin: Int): Said? {
         val lead = LEAD.find(raw) ?: return null
         var s = raw.substring(lead.range.last + 1); val whole = s
-        var day: LocalDate? = null; var minute = -1; var plus = -1
+        var day: LocalDate? = null; var minute = -1; var plus = -1; var every = 0; var want: DayOfWeek? = null; var hint = -1
         fun take(r: Regex): MatchResult? = r.find(s)?.also { s = s.substring(0, it.range.first) + " " + s.substring(it.range.last + 1) }
 
         take(IN_HALF)?.let { plus = 30 }
@@ -85,6 +99,14 @@ object Remind {
         if (plus < 0) take(IN_HOUR)?.let { plus = num(it.groupValues[1]) * 60 + if (it.value.contains("mezz", true) || it.value.contains("half", true)) 30 else 0 }
         if (plus >= 0) { val t = nowMin + plus.coerceIn(1, 60 * 24 * 30); day = today.plusDays((t / 1440).toLong()); minute = t % 1440 }
         else {
+            // "ogni mercoledì", "tutti i giorni", "every weekday": it comes back until it is deleted
+            for ((i, r) in EACH_DOW.withIndex()) if (take(r) != null) { every = 7; want = DayOfWeek.of(i + 1); break }
+            if (every == 0 && take(WORKDAYS) != null) every = 5
+            if (every == 0) take(EACH_DAY)?.let { every = 1; val w = it.value.lowercase(); hint = if ("matt" in w || "morning" in w) 540 else if ("ser" in w || "evening" in w || "nott" in w || "night" in w) 1200 else if ("pomerigg" in w || "afternoon" in w) 900 else -1 }
+            if (every == 0 && take(EACH_WEEK) != null) every = 7
+            if (every == 0) EACH_DOM.find(s)?.let { m -> val n = m.groupValues[1].toInt(); if (n in 1..31) { every = 30; var d = runCatching { today.withDayOfMonth(n) }.getOrNull(); if (d == null || d.isBefore(today)) d = runCatching { today.plusMonths(1).withDayOfMonth(n) }.getOrNull(); day = d; take(EACH_DOM) } }
+            if (every == 0 && take(EACH_MONTH) != null) every = 30
+            if (every == 0 && take(EACH_YEAR) != null) every = 365
             take(IN_DAY)?.let { day = today.plusDays(num(it.groupValues[1]).toLong()) }
             if (day == null) take(IN_WEEK)?.let { day = today.plusWeeks(num(it.groupValues[1]).toLong()) }
             if (day == null) take(AFTER)?.let { day = today.plusDays(2) }
@@ -103,7 +125,7 @@ object Remind {
                 val isPm = p == "pm" || "sera" in p || "pomeriggio" in p || "evening" in p || "afternoon" in p; val isAm = p == "am" || "mattin" in p || "morning" in p; val night = "notte" in p || "night" in p
                 if (h in 1..11) { if (isPm || night && h >= 7 || p.isEmpty() && pm) x += 720 else if (p.isEmpty() && !am && !night) {
                     // a bare hour: later today if that is still to come, otherwise the usual meaning of that hour
-                    if ((day ?: today) == today) { if (x <= nowMin && (x + 720 > nowMin || h < 7)) x += 720 } else if (h < 7) x += 720 } }
+                    if (every == 0 && (day ?: today) == today) { if (x <= nowMin && (x + 720 > nowMin || h < 7)) x += 720 } else if (h < 7) x += 720 } }
                 else if (h == 12 && (isAm || night)) x = m
                 return x
             }
@@ -121,9 +143,12 @@ object Remind {
             if (minute < 0 && Regex("\\b(?:stamattina|stamani|domattina)\\b", I).containsMatchIn(whole)) minute = 540
         }
         val timed = minute >= 0
+        if (every > 0) { if (minute < 0) minute = if (hint >= 0) hint else 540
+            want?.let { w -> var d = today; while (d.dayOfWeek != w) d = d.plusDays(1); if (d == today && minute <= nowMin) d = d.plusDays(7); day = d }
+            if (every == 5 && day == null) { var d = if (minute > nowMin) today else today.plusDays(1); while (d.dayOfWeek.value > 5) d = d.plusDays(1); day = d } }
         if (day == null && minute >= 0 && minute <= nowMin) day = today.plusDays(1)       // "alle 8" said at noon is tomorrow
         if (minute < 0) minute = if (day == null || day == today) ((nowMin + 60 + 4) / 5 * 5).let { if (it >= 1440) { day = today.plusDays(1); 540 } else it } else 540
         var t = s; repeat(3) { t = TAIL.replace(EDGE.replace(SP.replace(t, " "), ""), "") }; t = HEAD.replace(t, "")
-        return Said(Txt.cap(t.trim()), day ?: today, minute, timed)
+        return Said(Txt.cap(t.trim()), day ?: today, minute, timed, every)
     }
 }

@@ -7,7 +7,7 @@ import java.time.LocalDate
 
 class PlanTest {
     private val today = LocalDate.of(2026, 12, 23)          // a Wednesday
-    private fun say(s: String, now: Int = 11 * 60): String = Remind.parse(s, today, now)?.let { "${it.text} | ${it.day} | %d:%02d".format(it.minute / 60, it.minute % 60) } ?: "-"
+    private fun say(s: String, now: Int = 11 * 60): String = Remind.parse(s, today, now)?.let { "${it.text} | ${it.day} | %d:%02d".format(it.minute / 60, it.minute % 60) + if (it.every > 0) " | ${it.every}" else "" } ?: "-"
     private fun check(vararg p: Pair<String, String>) { val bad = p.mapNotNull { (s, w) -> val g = say(s); if (g == w) null else "$s -> $g (wanted $w)" }; assertTrue(bad.joinToString("\n"), bad.isEmpty()) }
 
     @Test fun remindersInItalian() = check(
@@ -36,6 +36,25 @@ class PlanTest {
         "remind me in 3 days to renew the pass" to "Renew the pass | 2026-12-26 | 9:00",
         "remind me at 4:15 pm to leave" to "Leave | 2026-12-23 | 16:15",
         "spent 12 euros on petrol" to "-")
+
+    @Test fun remindersThatComeBack() { check(
+        "ricordami ogni mercoledì alle 5 del pomeriggio la lezione di piano" to "La lezione di piano | 2026-12-23 | 17:00 | 7",
+        "ricordami ogni mercoledì alle 9 la riunione" to "La riunione | 2026-12-30 | 9:00 | 7",
+        "ricordami ogni giorno alle 8 di prendere la pastiglia" to "Prendere la pastiglia | 2026-12-24 | 8:00 | 1",
+        "ricordami tutti i lunedì di portare fuori la carta" to "Portare fuori la carta | 2026-12-28 | 9:00 | 7",
+        "ricordami ogni mese il 5 di pagare l'affitto" to "Pagare l'affitto | 2027-01-05 | 9:00 | 30",
+        "ricordami ogni 27 del mese di controllare lo stipendio" to "Controllare lo stipendio | 2026-12-27 | 9:00 | 30",
+        "ricordami ogni sera di chiudere il gas" to "Chiudere il gas | 2026-12-23 | 20:00 | 1",
+        "ricordami ogni anno il 3 marzo il compleanno di Anna" to "Il compleanno di Anna | 2027-03-03 | 9:00 | 365",
+        "ricordami dal lunedì al venerdì alle 7 la sveglia" to "La sveglia | 2026-12-24 | 7:00 | 5",
+        "ricordami ogni settimana di fare la spesa" to "Fare la spesa | 2026-12-24 | 9:00 | 7",
+        "remind me every weekday at 7 am to stretch" to "Stretch | 2026-12-24 | 7:00 | 5",
+        "remind me every friday at 6 pm to call dad" to "Call dad | 2026-12-25 | 18:00 | 7",
+        "remind me on mondays at 10 to send the report" to "Send the report | 2026-12-28 | 10:00 | 7",
+        "remind me every day at 9 pm to read" to "Read | 2026-12-23 | 21:00 | 1")
+        val fri = LocalDate.of(2026, 12, 25); assertEquals(LocalDate.of(2026, 12, 28), Plan.after(fri, 5)); assertEquals(LocalDate.of(2027, 1, 1), Plan.after(fri, 7)); assertEquals(LocalDate.of(2026, 12, 26), Plan.after(fri, 1))
+        assertEquals(LocalDate.of(2027, 1, 25), Plan.after(fri, 30)); assertEquals(LocalDate.of(2027, 12, 25), Plan.after(fri, 365))
+    }
 
     @Test fun repeatedCostsAreWrittenOnceEach() {
         val r = Repeat("a", "Netflix", -1299, "abbonamenti", 5, 1, LocalDate.of(2026, 10, 5).toEpochDay())

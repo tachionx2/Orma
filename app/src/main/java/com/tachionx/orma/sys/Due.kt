@@ -22,7 +22,10 @@ object Due {
 
     fun check(c: Context) {
         val now = System.currentTimeMillis(); val x = Store.x; val z = Instant.ofEpochMilli(now).atZone(Store.zone); val day = z.toLocalDate().toEpochDay(); val min = z.hour * 60 + z.minute
-        val due = x.notes.filter { !it.done && !it.told && it.at - it.lead * 60000L <= now }
+        // a repeated reminder left unticked gives way to its next turn when that one's time comes
+        val rolled = Store.x.notes.map { n -> if (n.every <= 0 || n.done) n else { var cur = n; var k = 0; while (Store.later(cur) - cur.lead * 60000L <= now && k++ < 800) cur = cur.copy(at = Store.later(cur), told = false); cur } }
+        if (rolled != Store.x.notes) Store.keep(Store.x.copy(notes = rolled))
+        val due = Store.x.notes.filter { !it.done && !it.told && it.at - it.lead * 60000L <= now }
         if (due.isNotEmpty()) {
             due.forEach { n -> Alerts.remind(c, nid(n.id), n.text.ifBlank { tr("Promemoria", "Reminder") }, (if (n.at - now > 90000) tr("Tra ${Fmt.dur(n.at - now)}, alle ", "In ${Fmt.dur(n.at - now)}, at ") else tr("Alle ", "At ")) + Fmt.hour(n.at)) }
             val ids = due.map { it.id }.toSet(); Store.keep(Store.x.copy(notes = Store.x.notes.map { if (it.id in ids) it.copy(told = true) else it }))

@@ -47,14 +47,17 @@ fun saveNote(c: Context, n0: Note) {
     Store.put(if (Store.s.cal && !n.done) n.copy(event = Cal.put(c, n)) else n); Due.plan(c)
 }
 fun dropNote(c: Context, n: Note) { Cal.drop(c, n.event); Store.dropNote(n.id); Due.clear(c, n.id); Due.plan(c) }
-private fun tick(c: Context, n: Note) { Store.put(n.copy(done = !n.done)); Due.clear(c, n.id); Due.plan(c) }
+/** Ticking a reminder that repeats moves it to its next turn; the series stays until it is deleted. */
+private fun tick(c: Context, n: Note) { if (n.every > 0) { val m = Store.skip(n); android.widget.Toast.makeText(c, tr("Fatto. Prossimo: ", "Done. Next: ") + whenIs(m.at), android.widget.Toast.LENGTH_SHORT).show() } else Store.put(n.copy(done = !n.done)); Due.clear(c, n.id); Due.plan(c) }
+private val RHYTHM = listOf(0, 1, 5, 7, 30, 365)
+private fun rhythm(e: Int, long: Boolean = false) = when (e) { 1 -> tr("Ogni giorno", "Every day"); 5 -> tr("Lun-ven", "Mon-Fri"); 7 -> tr("Ogni settimana", "Every week"); 30 -> tr("Ogni mese", "Every month"); 365 -> tr("Ogni anno", "Every year"); else -> if (long) tr("Una volta", "Once") else "" }
 
 @Composable private fun Check(on: Boolean, label: String, go: () -> Unit) = IconBtn(if (on) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, label, tint = if (on) pal.move else pal.dim, on = go)
 
 @Composable private fun NoteRow(n: Note, edit: (Note) -> Unit) { val c = LocalContext.current; val late = !n.done && n.at < System.currentTimeMillis()
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Check(n.done, if (n.done) tr("Segna da fare", "Mark as to do") else tr("Segna fatto", "Mark as done")) { tick(c, n) }
-        Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { edit(n) }.padding(vertical = 6.dp)) { T(n.text, c = if (n.done) pal.dim else pal.ink, lines = 2); T(whenIs(n.at), size = 14, c = if (late) pal.food else pal.dim) }
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { edit(n) }.padding(vertical = 6.dp)) { T(n.text, c = if (n.done) pal.dim else pal.ink, lines = 2); T(whenIs(n.at) + if (n.every > 0) ", " + rhythm(n.every).lowercase() else "", size = 14, c = if (late) pal.food else pal.dim) }
     } }
 
 /** Today's page: what is still to do today, reminders and medicines together. Nothing to do, nothing shown. */
@@ -94,17 +97,20 @@ private fun tick(c: Context, n: Note) { Store.put(n.copy(done = !n.done)); Due.c
 
 /** [fresh] is a reminder not saved yet, or one just understood from a sentence and already saved. */
 @Composable fun NoteSheet(n0: Note, fresh: Boolean, close: () -> Unit) {
-    val c = LocalContext.current; var n by remember(n0.id) { mutableStateOf(n0) }; var pick by remember { mutableIntStateOf(0) }; val saved = Store.x.notes.any { it.id == n0.id }
+    val c = LocalContext.current; var n by remember(n0.id) { mutableStateOf(n0) }; var pick by remember { mutableIntStateOf(0) }; val saved = Store.x.notes.any { it.id == n0.id }; val series = saved && n0.every > 0
     val z = Instant.ofEpochMilli(n.at).atZone(Store.zone); val leads = listOf(0 to tr("All’ora", "On time"), 10 to "10 min", 30 to "30 min", 60 to "1 h", 1440 to tr("1 giorno", "1 day"))
     Sheet(close) {
         T(if (fresh && saved) tr("Promemoria salvato", "Reminder saved") else if (fresh) tr("Nuovo promemoria", "New reminder") else tr("Promemoria", "Reminder"), size = 24, w = FontWeight.Bold)
         Input(n.text, tr("Cosa devo ricordarti", "What to remind you of"), Modifier.padding(vertical = 12.dp)) { n = n.copy(text = it.take(120)) }
         Line(tr("Giorno", "Day"), Txt.cap(day(z.toLocalDate()))) { pick = 1 }; Rule(); Line(tr("Ora", "Time"), clock(z.hour * 60 + z.minute)) { pick = 2 }; Rule()
+        T(tr("Ripeti", "Repeat"), Modifier.padding(top = 12.dp, bottom = 8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { RHYTHM.forEach { e -> Chip(rhythm(e, true), n.every == e) { n = n.copy(every = e) } } }
         T(tr("Avvisami", "Tell me"), Modifier.padding(top = 12.dp, bottom = 8.dp)); Seg(leads.map { it.second }, leads.indexOfFirst { it.first == n.lead }.coerceAtLeast(0), field = false) { n = n.copy(lead = leads[it].first) }
         if (n.lead > 0) Dim(tr("Prima dell’ora indicata.", "Before the time set."), Modifier.padding(top = 4.dp))
         Toggle(tr("Anche nel calendario del telefono", "Also in the phone’s calendar"), Store.s.cal && Cal.allowed(c), tr("Per esempio Google Calendar", "Google Calendar, for example")) { on -> if (on) Ask.calendar { Store.set(Store.s.copy(cal = true)) } else Store.set(Store.s.copy(cal = false)) }
-        Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(10.dp)) {
-            if (saved) Btn(tr("Elimina", "Delete"), Modifier.weight(1f), soft = true) { dropNote(c, Store.x.notes.firstOrNull { it.id == n.id } ?: n); close() } else Btn(tr("Annulla", "Cancel"), Modifier.weight(1f), soft = true) { close() }
+        if (series) Btn(tr("Salta solo questa volta", "Skip this time only"), Modifier.fillMaxWidth().padding(top = 14.dp), soft = true) { Store.x.notes.firstOrNull { it.id == n0.id }?.let { old -> val m = Store.skip(old); saveNote(c, m); Due.clear(c, m.id) }; close() }
+        Row(Modifier.padding(top = if (series) 8.dp else 14.dp), Arrangement.spacedBy(10.dp)) {
+            if (saved) Btn(if (series) tr("Elimina serie", "Delete series") else tr("Elimina", "Delete"), Modifier.weight(1f), soft = true) { dropNote(c, Store.x.notes.firstOrNull { it.id == n.id } ?: n); close() } else Btn(tr("Annulla", "Cancel"), Modifier.weight(1f), soft = true) { close() }
             Btn(tr("Salva", "Save"), Modifier.weight(1f), bg = if (n.text.isBlank()) pal.dim else null) { if (n.text.isNotBlank()) { val keep = Store.x.notes.firstOrNull { it.id == n.id }?.event ?: n.event
                 Store.set(Store.s.copy(lead = n.lead)); Ask.bell { }; saveNote(c, n.copy(text = n.text.trim(), event = keep)); close() } }
         }

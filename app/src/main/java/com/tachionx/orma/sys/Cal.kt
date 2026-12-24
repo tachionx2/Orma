@@ -29,7 +29,10 @@ object Cal {
     fun put(c: Context, n: Note): Long {
         if (!allowed(c)) return 0
         return runCatching {
-            val v = ContentValues().apply { put(Events.TITLE, n.text); put(Events.DTSTART, n.at); put(Events.DTEND, n.at + 30 * 60000L); put(Events.EVENT_TIMEZONE, TimeZone.getDefault().id) }
+            val v = ContentValues().apply { put(Events.TITLE, n.text); put(Events.DTSTART, n.at); put(Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
+                // an event that repeats has a rule and a length; one that does not has an end
+                val rule = when (n.every) { 1 -> "FREQ=DAILY"; 5 -> "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"; 7 -> "FREQ=WEEKLY"; 30 -> "FREQ=MONTHLY"; 365 -> "FREQ=YEARLY"; else -> null }
+                if (rule != null) { put(Events.RRULE, rule); put(Events.DURATION, "PT30M"); putNull(Events.DTEND) } else { putNull(Events.RRULE); putNull(Events.DURATION); put(Events.DTEND, n.at + 30 * 60000L) } }
             if (n.event > 0 && c.contentResolver.update(ContentUris.withAppendedId(Events.CONTENT_URI, n.event), v, null, null) > 0) n.event
             else { val cal = calendar(c); if (cal == null) 0L else { v.put(Events.CALENDAR_ID, cal); v.put(Events.DESCRIPTION, "Orma"); c.contentResolver.insert(Events.CONTENT_URI, v)?.lastPathSegment?.toLongOrNull() ?: 0L } }
         }.getOrDefault(0L)
