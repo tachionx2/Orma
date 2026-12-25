@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tachionx.orma.PlanTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-25T10:15:12" hostname="runnervmee2he" time="0.071">
+  <properties/>
+  <testcase name="remindersThatComeBack" classname="com.tachionx.orma.PlanTest" time="0.05"/>
+  <testcase name="repeatedCostsAreWrittenOnceEach" classname="com.tachionx.orma.PlanTest" time="0.001"/>
+  <testcase name="otherWordsThatMeanRemember" classname="com.tachionx.orma.PlanTest" time="0.005"/>
+  <testcase name="remindersInItalian" classname="com.tachionx.orma.PlanTest" time="0.007"/>
+  <testcase name="goalsSayWhatToPutAside" classname="com.tachionx.orma.PlanTest" time="0.001"/>
+  <testcase name="remindersInEnglish" classname="com.tachionx.orma.PlanTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

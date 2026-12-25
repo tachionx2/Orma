@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tachionx.orma.TimeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-25T10:15:12" hostname="runnervmee2he" time="0.167">
+  <properties/>
+  <testcase name="totalsAcrossMidnightAndInParallel" classname="com.tachionx.orma.TimeTest" time="0.017"/>
+  <testcase name="english" classname="com.tachionx.orma.TimeTest" time="0.029"/>
+  <testcase name="commands" classname="com.tachionx.orma.TimeTest" time="0.025"/>
+  <testcase name="longNamesAndCommands" classname="com.tachionx.orma.TimeTest" time="0.019"/>
+  <testcase name="periodsFollowTheCalendar" classname="com.tachionx.orma.TimeTest" time="0.017"/>
+  <testcase name="newNamesKeepTheirLittleWords" classname="com.tachionx.orma.TimeTest" time="0.012"/>
+  <testcase name="italian" classname="com.tachionx.orma.TimeTest" time="0.043"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
