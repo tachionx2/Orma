@@ -96,6 +96,8 @@ val Grotesk = FontFamily(Font(R.font.grotesk_400, FontWeight.Normal), Font(R.fon
 @Composable fun T(s: String, m: Modifier = Modifier, size: Int = 16, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, lines: Int = Int.MAX_VALUE, align: TextAlign? = null) =
     Text(s, m, color = c, fontSize = size.sp, fontWeight = w, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, lineHeight = (size * 1.35).sp)
 /** Little room: a narrow phone or large text. */
+/** A phone held sideways: wide and low. Tablets and upright phones keep the usual layout. */
+val wide: Boolean @Composable @ReadOnlyComposable get() = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenHeightDp < 520 }
 val tight: Boolean @Composable @ReadOnlyComposable get() = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 330 }
 @Composable fun Dim(s: String, m: Modifier = Modifier) = T(s, m, 14, c = pal.dim)
 @Composable fun Head(s: String, m: Modifier = Modifier, top: Int = 28) = T(s, m.padding(top = top.dp, bottom = 8.dp), 20, FontWeight.Bold)

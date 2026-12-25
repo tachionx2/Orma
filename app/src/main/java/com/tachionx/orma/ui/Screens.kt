@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -49,6 +51,23 @@ class Nav {
 }
 internal val pad = Modifier.padding(horizontal = 20.dp)
 
+/**
+ * Upright: one list, as always. A phone held sideways: the coloured field of the section stays on the left and the rest scrolls beside it.
+ */
+@Composable internal fun Panes(content: LazyListScope.() -> Unit) {
+    if (!wide) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), content = content)
+    else Row(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.weight(.46f).fillMaxHeight()) { Part(this, true).content() }
+        LazyColumn(Modifier.weight(.54f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 24.dp)) { Part(this, false).content() }
+    }
+}
+/** Passes on either the first item of a list or all the others. */
+private class Part(val to: LazyListScope, val head: Boolean) : LazyListScope {
+    private var n = 0
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) { if ((n++ == 0) == head) to.item(key, contentType, content) }
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?, itemContent: @Composable LazyItemScope.(index: Int) -> Unit) { n++; if (!head) to.items(count, key, contentType, itemContent) }
+    @ExperimentalFoundationApi override fun stickyHeader(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) { if ((n++ == 0) == head) to.item(key, contentType, content) }
+}
 /** How tightly the four cards of Today are set: the size of the number and the padding above and below. */
 private val BAND = listOf(38 to 10, 34 to 8, 30 to 6, 27 to 5, 24 to 4)
 private val LocalBand = compositionLocalOf { 0 }
@@ -71,15 +90,18 @@ private fun bandFor(room: Float, font: Float): Int { for (i in BAND.indices) { v
     val d0 = Store.today(); val b = Store.budget(d0); val d = Store.ledger().day(d0); val me = Store.s.me; val steps = d.steps + Steps.live
     val burn = d.burn(me) + Body.stepKcal(Steps.live, 0, me); val g = Body.goal(me).kcal; val eaten = d.food?.get(0) ?: 0.0; val most = g + if (Store.s.addBurned) burn else 0.0; val left = most - eaten
     val list = remember(Store.rev, d0) { Store.entries.filter { Store.ledger().dateOf(it.t) == d0 || it.kind == Entry.TIME && it.end == 0L } }
-    BoxWithConstraints(Modifier.fillMaxSize()) { val level = bandFor(maxHeight.value, LocalDensity.current.fontScale)
+    BoxWithConstraints(Modifier.fillMaxSize()) { val side = wide; val level = if (side) 2 else bandFor(maxHeight.value, LocalDensity.current.fontScale)
     CompositionLocalProvider(LocalBand provides level) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { if (b.budget > 0) Band(pal.money, tr("Puoi ancora spendere oggi", "You can still spend today"), b.leftToday < 0, Fmt.eur(b.leftToday), "", tr("${Fmt.eur0(b.leftMonth.toDouble())} di budget per ${b.daysLeft} giorni. Saldo ${Fmt.eur0(b.balance.toDouble())}", "${Fmt.eur0(b.leftMonth.toDouble())} of budget for ${b.daysLeft} days. Balance ${Fmt.eur0(b.balance.toDouble())}"), if (b.perDay > 0) b.today.toDouble() / b.perDay else 1.0) { nav.go(1) }
+        val c1: @Composable () -> Unit = { if (b.budget > 0) Band(pal.money, tr("Puoi ancora spendere oggi", "You can still spend today"), b.leftToday < 0, Fmt.eur(b.leftToday), "", tr("${Fmt.eur0(b.leftMonth.toDouble())} di budget per ${b.daysLeft} giorni. Saldo ${Fmt.eur0(b.balance.toDouble())}", "${Fmt.eur0(b.leftMonth.toDouble())} of budget for ${b.daysLeft} days. Balance ${Fmt.eur0(b.balance.toDouble())}"), if (b.perDay > 0) b.today.toDouble() / b.perDay else 1.0) { nav.go(1) }
             else Band(pal.money, tr("Speso oggi", "Spent today"), false, Fmt.eur(d.expense), "", tr("Saldo ${Fmt.eur0(b.balance.toDouble())}. Imposta un budget per avere un limite.", "Balance ${Fmt.eur0(b.balance.toDouble())}. Set a budget to get a limit."), 0.0) { nav.go(1) } }
-        item { Band(pal.food, tr("Puoi ancora mangiare oggi", "You can still eat today"), left < 0, (if (left <= -.5) "−" else "") + Fmt.n(kotlin.math.abs(left)), "kcal", tr("${Fmt.n(eaten)} mangiate, ${Fmt.n(burn)} bruciate muovendoti", "${Fmt.n(eaten)} eaten, ${Fmt.n(burn)} burned by moving"), eaten / max(1.0, most)) { nav.go(2) } }
-        item { Band(pal.move, tr("Passi di oggi", "Steps today"), false, Fmt.n(steps.toDouble()), "", "${Fmt.n(Body.stepKm(steps, d.fast, me), 1)} km, " + tr("obiettivo ", "goal ") + Fmt.n(Store.s.stepGoal.toDouble()), steps.toDouble() / max(1, Store.s.stepGoal)) { nav.go(3) } }
-        item { val run = Store.running; val now = ticking(run.isNotEmpty()); val z = Store.zone; val sp = remember(Store.rev, now / 1000) { TimeStats.spans(Store.entries, now) }; val a = TimeStats.at(d0, z)
+        val c2: @Composable () -> Unit = { Band(pal.food, tr("Puoi ancora mangiare oggi", "You can still eat today"), left < 0, (if (left <= -.5) "−" else "") + Fmt.n(kotlin.math.abs(left)), "kcal", tr("${Fmt.n(eaten)} mangiate, ${Fmt.n(burn)} bruciate muovendoti", "${Fmt.n(eaten)} eaten, ${Fmt.n(burn)} burned by moving"), eaten / max(1.0, most)) { nav.go(2) } }
+        val c3: @Composable () -> Unit = { Band(pal.move, tr("Passi di oggi", "Steps today"), false, Fmt.n(steps.toDouble()), "", "${Fmt.n(Body.stepKm(steps, d.fast, me), 1)} km, " + tr("obiettivo ", "goal ") + Fmt.n(Store.s.stepGoal.toDouble()), steps.toDouble() / max(1, Store.s.stepGoal)) { nav.go(3) } }
+        val c4: @Composable () -> Unit = { val run = Store.running; val now = ticking(run.isNotEmpty()); val z = Store.zone; val sp = remember(Store.rev, now / 1000) { TimeStats.spans(Store.entries, now) }; val a = TimeStats.at(d0, z)
             Band(pal.time, tr("Tempo di oggi", "Time today"), false, Fmt.dur(TimeStats.sum(sp, a, TimeStats.at(d0.plusDays(1), z))), "", if (run.isEmpty()) (if (Store.tasks.none { !it.hidden }) tr("Crea un’attività e misura quanto dura", "Create an activity and time it") else tr("Nessuna attività in corso", "Nothing running")) else tr("In corso: ", "Running: ") + run.joinToString(", ") { Store.task(it.cat)?.name ?: "" }, -1.0) { nav.go(4) } }
+        // upright one under the other; sideways two by two
+        if (side) item { Column { Row { Box(Modifier.weight(1f)) { c1() }; Box(Modifier.weight(1f)) { c2() } }; Row { Box(Modifier.weight(1f)) { c3() }; Box(Modifier.weight(1f)) { c4() } } } }
+        else { item { c1() }; item { c2() }; item { c3() }; item { c4() } }
         item { Todo() }
         // a quiet reminder, once a month at most: the copy is the only thing that survives a lost phone
         item { val s = Store.s; val now = System.currentTimeMillis(); val since = maxOf(s.lastBackup, s.backupSnooze).let { if (it > 0) it else Store.entries.lastOrNull()?.t ?: now }
@@ -184,7 +206,7 @@ internal fun within(a: LocalDate, b: LocalDate) = { e: Entry -> Store.ledger().d
     val goal = if (nav.net) 0.0 else when (r) { Range.DAY -> 0.0; Range.WEEK, Range.MONTH -> free / 30.4; Range.QUARTER -> free * 12 / 52; Range.YEAR -> free }
     val deep = Store.s.byCat; var cat by remember { mutableStateOf<String?>(null) }
     val budgets = remember(Store.rev, today) { (0L..11L).map { now.from.minusMonths(it) }.filter { Store.amountFor(it) > 0 }.map { it to Store.budget(it.plusMonths(1).minusDays(1)) }.filter { it.second.spent > 0 } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    Panes {
         item { Field0(nav, pal.money, a, b, k, if (nav.sel in v.indices) Fmt.eur(v[nav.sel].toLong()) else if (nav.net) (if (net > 0) "+" else "") + Fmt.eur0(net.toDouble()) else Fmt.eur0(exp.toDouble()), if (nav.net) tr("Risultato", "Profit or loss") else tr("Spesi", "Spent"), v, goal, true, { Fmt.eur0(it) }, Store.s.first) { Seg(listOf(tr("Spese", "Spending"), tr("Risultato", "Profit/loss")), if (nav.net) 1 else 0, Modifier.padding(top = 14.dp)) { nav.net = it == 1; nav.sel = -1 } } }
         item {
             if (!nav.net && fix > 0) Dim(tr("Nelle barre ci sono solo le spese variabili. Le fisse sono ${Fmt.eur0(fix.toDouble())}.", "Bars show variable spending only. Fixed costs are ${Fmt.eur0(fix.toDouble())}."), pad.padding(top = 14.dp))
@@ -246,7 +268,7 @@ private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.fi
     val m = DoubleArray(N.SIZE); q.forEach { d -> val x = Store.ledger().day(d).food!!; for (i in m.indices) m[i] += x[i] / q.size }
     fun g(s: String) = m[N.i(s)] + if (s == "B3") m[N.i("prot")] * .17 else 0.0          // tryptophan counts as niacin
     val list = remember(Store.rev, a, b) { Store.entries.filter { it.kind == Entry.FOOD }.filter(within(a, b)) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    Panes {
         item { Field0(nav, pal.food, a, b, k, Fmt.n(if (nav.sel in v.indices) v[nav.sel] else m[0]), if (r == Range.DAY) "kcal" else tr("kcal al giorno", "kcal a day"), v, if (r == Range.DAY) 0.0 else goal.kcal, true, { Fmt.n(it) }) }
         item { Water() }
         if (q.isEmpty()) item { Dim(tr("Niente registrato in questo periodo.", "Nothing logged in this period."), pad.padding(top = 20.dp)) } else item { Column(pad) {
@@ -306,7 +328,7 @@ private fun rich(k: String): String { val i = N.i(k); return Store.foods.base.fi
     val days = Periods.dates(a, b, today).map { Store.ledger().day(it) }; val here = !today.isBefore(a) && today.isBefore(b); val live = if (here) Steps.live else 0
     val tot = days.sumOf { it.steps } + live; val n = max(1, days.count { it.steps > 0 }); val list = remember(Store.rev, a, b) { Store.entries.filter { it.kind == Entry.SPORT }.filter(within(a, b)) }
     var act by remember { mutableStateOf("corsa") }; var menu by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    Panes {
         item { Field0(nav, pal.move, a, b, k, Fmt.n(if (nav.sel in v0.indices) v0[nav.sel] else if (r == Range.DAY) tot.toDouble() else tot.toDouble() / n), if (r == Range.DAY) tr("passi", "steps") else tr("passi al giorno", "steps a day"), v0, if (r == Range.DAY) 0.0 else s.stepGoal.toDouble(), false, { Fmt.n(it) }) {
             Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 if (s.runStart > 0) { var t by remember { mutableLongStateOf(System.currentTimeMillis()) }; LaunchedEffect(s.runStart) { while (true) { t = System.currentTimeMillis(); delay(500) } }

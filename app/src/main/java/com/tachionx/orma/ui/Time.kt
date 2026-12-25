@@ -52,7 +52,7 @@ private val Ink = Color(0xFF141413)
         TimeStats.sum(sp, if (x.hour == 0) h else edge(x.hour), edge(x.hour + 3)).toDouble() } else TimeStats.sum(sp, TimeStats.at(x.a, z), TimeStats.at(x.b, z)).toDouble() }
     val sum = TimeStats.sum(sp, from, to); val real = TimeStats.union(sp, from, to); val d0 = TimeStats.at(today, z); val d1 = TimeStats.at(today.plusDays(1), z); val todaySp = remember(Store.rev, now / 1000) { TimeStats.spans(Store.entries.filter { it.kind == Entry.TIME && (it.end == 0L || it.end > d0) }, now) }
     val used = Periods.dates(a, b, today).count { TimeStats.sum(sp, TimeStats.at(it, z), TimeStats.at(it.plusDays(1), z)) > 0 }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    Panes {
         item { Field0(nav, pal.time, a, b, k, Fmt.dur(if (nav.sel in v.indices) v[nav.sel].toLong() else sum), only?.let { Store.task(it)?.name } ?: tr("in tutte le attività", "in all activities"), v, 0.0, false, { Fmt.dur(it.toLong()) }, top = {
             if (tasks.isEmpty()) Empty() else FlowRow(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (tight) 1 else 2) {
                 tasks.forEach { t -> val e = run.firstOrNull { it.cat == t.id }; Tile(t, e, now, TimeStats.sum(todaySp.filter { it.task == t.id }, d0, d1), Modifier.weight(1f), { edit = t }) { if (e == null) start(t.id) else stop(t.id) } }

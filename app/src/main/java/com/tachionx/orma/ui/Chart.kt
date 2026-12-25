@@ -48,7 +48,7 @@ fun full(r: Range, b: Bucket): String = when (r) {
     val tm = rememberTextMeasurer(); val st = TextStyle(fontFamily = Grotesk, fontSize = 12.sp, color = Color.White)
     val say = b.indices.filter { v[it] != 0.0 }.joinToString(", ") { full(r, b[it]) + " " + fmt(v[it]) }
     // a little lower on shorter screens, so what sits under the chart shows without scrolling
-    val tall = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.let { if (it >= 880) 164 else if (it >= 760) 148 else 132 }
+    val tall = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.let { if (it >= 880) 164 else if (it >= 760) 148 else if (it >= 520) 132 else 108 }
     Canvas(Modifier.fillMaxWidth().height(tall.dp).semantics { contentDescription = say }.pointerInput(b.size, sel) { detectTapGestures { p -> val i = (p.x / size.width * b.size).toInt().coerceIn(0, b.size - 1); onSel(if (i == sel) -1 else i) } }) {
         val top = 24.dp.toPx(); val bot = 24.dp.toPx(); val w = size.width / b.size; val bw = min(28.dp.toPx(), w * .68f)
         val mx = max(max(goal, v.maxOrNull() ?: 0.0), 1.0); val mn = min(0.0, v.minOrNull() ?: 0.0)

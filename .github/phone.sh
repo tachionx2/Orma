@@ -50,6 +50,9 @@ adb shell "am start -n $A --es say 'bevuto un bicchiere d acqua'"; shot 75b_acqu
 tapt "Movimento"; adb shell input swipe 500 1700 500 700 250; shot 76_medicine 2; tapt "^Vitamina D"; shot 77_medicina 2; adb shell input keyevent 4; sleep 1
 tapt "Tempo"; adb shell input swipe 500 1700 500 500 400; shot 78_promemoria 2; tapt "Nuovo"; shot 78b_nuovo 2; tapt "Annulla"; sleep 1
 tapt "Impostazioni"; shot 79_impostazioni 2; tapt "Spese ricorrenti"; shot 80_ricorrenti 2; tapt "^Netflix"; shot 81_ricorrente 2; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+tapt "Soldi"; tapt "Mese"; shot L0_prima 2; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; shot L1_soldi_girato 2
+tapt "Oggi"; shot L2_oggi 2; tapt "Cibo"; shot L3_cibo 2; tapt "Movimento"; shot L4_movimento 2; tapt "Tempo"; shot L5_tempo 2; adb shell "am start -n $A --es say 'ricordami di chiamare Anna domani alle 9'"; shot L6_scheda 3; tapt "Salva"; tapt "Impostazioni"; shot L7_impostazioni 2; adb shell input keyevent 4; sleep 1
+tapt "Soldi"; adb shell cmd uimode night yes; sleep 3; shot L8_tema_cambiato 2; adb shell cmd uimode night no; sleep 2; adb shell settings put system user_rotation 0; sleep 4; shot L9_di_nuovo_dritto 2
 adb shell dumpsys alarm | grep -A3 "$P" | head -30 > shots/alarm.txt; adb shell dumpsys notification --noredact | grep -iE "pkg=$P|android.title|android.text" | head -30 > shots/notif.txt
 adb logcat -d -b crash > shots/crash_debug.txt
 adb uninstall $P; adb logcat -c; adb install dbg/release.apk; for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $A | grep TotalTime; done > shots/avvio.txt; shot 21_release 3; adb shell input swipe 500 1800 500 300 200; tapt "Start"; tapt "Inizia"; shot 22_release_oggi 3; tapt "Time"; shot 29_release_tempo 2; tapt "Work"; shot 29b_release_creata 2; tapt "Start Work"; shot 29c_release_avviata 3
