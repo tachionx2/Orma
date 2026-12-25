@@ -95,7 +95,7 @@ private fun rhythmOf(n: Note): String { val k = if (n.every == 14) 2 else n.step
     Column(pad) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Head(tr("Promemoria", "Reminders"))
             Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { fresh = true; edit = Note(Store.id(), "", Store.minute(Store.today().plusDays(1), 540), Store.s.lead) }.padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); T(tr("Nuovo", "New"), w = FontWeight.Medium) } }
-        if (l.isEmpty()) Dim(tr("Di’ o scrivi “ricordami di chiamare il medico domani alle 10”.", "Say or type “remind me to call the doctor tomorrow at 10”."))
+        if (l.isEmpty()) Dim(tr("Di’ o scrivi “ricordami di chiamare il medico domani alle 10” oppure “appuntamento dal dentista venerdì alle 15”.", "Say or type “remind me to call the doctor tomorrow at 10” or “appointment with the dentist on Friday at 3 pm”."))
         l.forEach { NoteRow(it) { n -> fresh = false; edit = n } }
     }
     edit?.let { NoteSheet(it, fresh) { edit = null } }

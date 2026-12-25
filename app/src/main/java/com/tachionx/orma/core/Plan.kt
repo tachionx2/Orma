@@ -67,7 +67,10 @@ object Remind {
     class Said(val text: String, val day: LocalDate, val minute: Int, val timed: Boolean, val every: Int = 0, val days: Int = 0, val until: Long = 0, val step: Int = 1, val nth: Int = 0, val skips: List<Long> = emptyList())
 
     private val I = setOf(RegexOption.IGNORE_CASE)
-    private val LEAD = Regex("^\\s*(?:per favore[, ]+|please[, ]+)?(?:ricordami|ricordati|ricordarmi|ricorda|promemoria|memo|remind me|reminder|remember)\\b[:, ]*(?:(?:di|che|to|that|about)\\b ?)?", I)
+    private val LEAD = Regex("^\\s*(?:per favore[, ]+|please[, ]+)?(?:ricordami|ricordati|ricordarmi|ricorda|(?:(?:nuovo|aggiungi|crea|metti|imposta|inserisci)\\s+(?:un\\s+)?)?promemoria|memo|avvisami|avvertimi|non\\s+dimenticar(?:e|ti|mi)|non\\s+farmi\\s+dimenticare|devo\\s+ricordarmi|da\\s+ricordare|remind me|(?:(?:set|add|create|new)\\s+(?:a\\s+)?)?reminder|remember|alert\\s+me|notify\\s+me|don['’]?t\\s+(?:let\\s+me\\s+)?forget|note\\s+to\\s+self)\\b[:, ]*(?:(?:di|che|to|that|about)\\b ?|(?:for|per)\\s+(?=(?:today|tomorrow|tonight|oggi|domani|dopodomani|stasera|luned|marted|mercoled|gioved|venerd|sabato|domenica|monday|tuesday|wednesday|thursday|friday|saturday|sunday|il\\s+\\d|the\\s+\\d|\\d)))?", I)
+    /** "appuntamento dal dentista domani alle 10": the word says it is something to remember, and stays in its name. */
+    private val NOUN = Regex("^\\s*(?:(?:nuovo|nuova|aggiungi|crea|metti|segna|segnami|inserisci|imposta|fissa|new|add|create|set|schedule)\\s+(?:un\\s+|una\\s+|un['’]\\s?|an?\\s+|the\\s+)?)?(appuntamento|impegno|evento|scadenza|appointment|event|deadline|commitment)\\b[:, ]*", I)
+    private val MONEY = Regex("€|\\$|£|\\b(?:euro|eur|euros|dollar[is]?|dollaro|pounds?|sterline?)\\b", I)
     private const val WORDS = "una|un|uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|an|a"
     private val VALUE = mapOf("una" to 1, "un" to 1, "uno" to 1, "due" to 2, "tre" to 3, "quattro" to 4, "cinque" to 5, "sei" to 6, "sette" to 7, "otto" to 8, "nove" to 9, "dieci" to 10, "undici" to 11, "dodici" to 12,
         "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8, "nine" to 9, "ten" to 10, "eleven" to 11, "twelve" to 12, "an" to 1, "a" to 1)
@@ -135,8 +138,9 @@ object Remind {
 
     /** Null when the sentence is not a request to be reminded. [nowMin] is minutes from midnight. */
     fun parse(raw: String, today: LocalDate, nowMin: Int): Said? {
-        val lead = LEAD.find(raw) ?: return null
-        var s = raw.substring(lead.range.last + 1); val whole = s
+        val lead = LEAD.find(raw)
+        var s = if (lead != null) raw.substring(lead.range.last + 1) else { val m = NOUN.find(raw) ?: return null; if (MONEY.containsMatchIn(raw)) return null; m.groupValues[1] + " " + raw.substring(m.range.last + 1) }
+        val whole = s
         var day: LocalDate? = null; var minute = -1; var plus = -1; var every = 0; var want: DayOfWeek? = null; var hint = -1; var mask = 0; var until: LocalDate? = null; var span: Pair<Int, String>? = null; var step = 1; var nth = 0; val skips = ArrayList<Long>()
         fun take(r: Regex): MatchResult? = r.find(s)?.also { s = s.substring(0, it.range.first) + " " + s.substring(it.range.last + 1) }
 

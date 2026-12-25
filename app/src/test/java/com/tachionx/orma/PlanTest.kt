@@ -29,6 +29,24 @@ class PlanTest {
         "ricordami a mezzogiorno di mangiare" to "Mangiare | 2026-12-23 | 12:00",
         "ho speso 12 euro di benzina" to "-", "lavoro dalle 9 alle 12" to "-")
 
+    @Test fun otherWordsThatMeanRemember() = check(
+        "appuntamento dal dentista domani alle 10" to "Appuntamento dal dentista | 2026-12-24 | 10:00",
+        "nuovo appuntamento: commercialista venerdì alle 15" to "Appuntamento commercialista | 2026-12-25 | 15:00",
+        "impegno ogni lunedì alle 9 riunione di reparto" to "Impegno riunione di reparto | 2026-12-28 | 9:00 | 7",
+        "scadenza bollo auto il 15 gennaio" to "Scadenza bollo auto | 2027-01-15 | 9:00",
+        "evento cena di classe sabato alle 20:30" to "Evento cena di classe | 2026-12-26 | 20:30",
+        "avvisami tra 20 minuti di togliere la torta" to "Togliere la torta | 2026-12-23 | 11:20",
+        "non dimenticare di chiamare la nonna stasera" to "Chiamare la nonna | 2026-12-23 | 20:00",
+        "devo ricordarmi di pagare la bolletta domani" to "Pagare la bolletta | 2026-12-24 | 9:00",
+        "aggiungi un promemoria per domani alle 8 portare i documenti" to "Portare i documenti | 2026-12-24 | 8:00",
+        "appointment with the lawyer tomorrow at 3 pm" to "Appointment with the lawyer | 2026-12-24 | 15:00",
+        "set a reminder for tomorrow at 9 to call John" to "Call John | 2026-12-24 | 9:00",
+        "don't forget to buy bread" to "Buy bread | 2026-12-23 | 12:00",
+        "event: team dinner on friday at 8 pm" to "Event team dinner | 2026-12-25 | 20:00",
+        "deadline tax return on january 31" to "Deadline tax return | 2027-01-31 | 9:00",
+        "alert me in 10 minutes to move the car" to "Move the car | 2026-12-23 | 11:10",
+        "appuntamento parrucchiere 30 euro" to "-", "evento 25 € biglietto" to "-", "riunione dalle 9 alle 12" to "-", "visita medica 50 euro" to "-")
+
     @Test fun remindersInEnglish() = check(
         "remind me to call mom tomorrow at 9" to "Call mom | 2026-12-24 | 9:00",
         "remind me in half an hour to check the oven" to "Check the oven | 2026-12-23 | 11:30",
