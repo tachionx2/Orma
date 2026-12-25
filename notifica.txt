@@ -1,0 +1,4 @@
+    NotificationRecord(0x0628bb1e: pkg=com.tachionx.orma user=UserHandle{0} id=8 tag=null importance=2 key=0|com.tachionx.orma|8|null|10192: Notification(channel=session shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0xa color=0x00000000 vis=PRIVATE))
+      uid=10192 userId=0
+      opPkg=com.tachionx.orma
+      icon=Icon(typ=RESOURCE pkg=com.tachionx.orma id=0x7f070073)

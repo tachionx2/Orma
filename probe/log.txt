@@ -1,0 +1,15 @@
+report money: ok
+report time: ok
+report food: ok
+report move: ok
+report all: ok
+old database: money -1250 Benzina 0, time 0  9 [Lavoro]
+before: 6 tasks, 66516 min, 2118 entries, 601 hours, 672262 balance, -7782 left, 17 cats, 1 photos
+copy written: 87 kB
+merge same copy adds: 0, 6 tasks, 66516 min, 2118 entries, 601 hours, 672262 balance, -7782 left, 17 cats, 1 photos
+merge from another phone adds: 2, 6 tasks, 66576 min, 2120 entries, 601 hours, 671272 balance, -7782 left, 17 cats
+replace from copy: 2118, 6 tasks, 66516 min, 2118 entries, 601 hours, 672262 balance, -7782 left, 17 cats, 1 photos
+old plain copy: true (1798194362712, 2118)
+broken file: true true, 6 tasks, 66516 min, 2118 entries, 601 hours, 672262 balance, -7782 left, 17 cats
+steps: recorder answered Success(null), sensor false
+background job: Success(SUCCEEDED)
