@@ -53,7 +53,7 @@ tapt "Impostazioni"; shot 79_impostazioni 2; tapt "Spese ricorrenti"; shot 80_ri
 adb shell dumpsys alarm | grep -A3 "$P" | head -30 > shots/alarm.txt; adb shell dumpsys notification --noredact | grep -iE "pkg=$P|android.title|android.text" | head -30 > shots/notif.txt
 adb logcat -d -b crash > shots/crash_debug.txt
 adb uninstall $P; adb logcat -c; adb install dbg/release.apk; for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $A | grep TotalTime; done > shots/avvio.txt; shot 21_release 3; adb shell input swipe 500 1800 500 300 200; tapt "Start"; tapt "Inizia"; shot 22_release_oggi 3; tapt "Time"; shot 29_release_tempo 2; tapt "Work"; shot 29b_release_creata 2; tapt "Start Work"; shot 29c_release_avviata 3
-adb shell input keyevent 4; sleep 1; tapt "Oggi"; shot 90_oggi_alto 2; tapt "Cibo"; shot 91_cibo_alto 2; tapt "Movimento"; shot 92_movimento_alto 2; tapt "Tempo"; shot 93_tempo_alto 2; tapt "Soldi"; shot 94_soldi_alto 2
-adb shell wm size 1080x2040; sleep 3; tapt "Oggi"; shot 95_oggi_medio 3; tapt "Cibo"; shot 96_cibo_medio 2
-adb shell wm size 1080x1800; sleep 3; tapt "Oggi"; shot 97_oggi_basso 3; tapt "Cibo"; shot 98_cibo_basso 2; tapt "Soldi"; shot 99_soldi_basso 2; adb shell wm size reset; sleep 2
+adb shell input keyevent 4; sleep 1; tapt "Today"; shot 90_oggi_alto 2; tapt "Food"; shot 91_cibo_alto 2; tapt "Move"; shot 92_movimento_alto 2; tapt "Time"; shot 93_tempo_alto 2; tapt "Money"; shot 94_soldi_alto 2
+adb shell wm size 1080x2040; sleep 3; tapt "Today"; shot 95_oggi_medio 3; tapt "Food"; shot 96_cibo_medio 2
+adb shell wm size 1080x1800; sleep 3; tapt "Today"; shot 97_oggi_basso 3; tapt "Food"; shot 98_cibo_basso 2; tapt "Money"; shot 99_soldi_basso 2; adb shell wm size reset; sleep 2
 adb logcat -d -b crash > shots/crash_release.txt; adb logcat -d | grep -iE "$P|AndroidRuntime" | tail -60 > shots/log.txt; true
