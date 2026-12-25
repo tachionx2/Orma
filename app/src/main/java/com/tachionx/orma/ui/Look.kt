@@ -98,7 +98,7 @@ val Grotesk = FontFamily(Font(R.font.grotesk_400, FontWeight.Normal), Font(R.fon
 /** Little room: a narrow phone or large text. */
 val tight: Boolean @Composable @ReadOnlyComposable get() = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 330 }
 @Composable fun Dim(s: String, m: Modifier = Modifier) = T(s, m, 14, c = pal.dim)
-@Composable fun Head(s: String, m: Modifier = Modifier) = T(s, m.padding(top = 28.dp, bottom = 8.dp), 20, FontWeight.Bold)
+@Composable fun Head(s: String, m: Modifier = Modifier, top: Int = 28) = T(s, m.padding(top = top.dp, bottom = 8.dp), 20, FontWeight.Bold)
 @Composable fun Rule() = Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
 
 @Composable fun IconBtn(i: ImageVector, label: String, m: Modifier = Modifier, tint: Color = LocalContentColor.current, on: () -> Unit) =

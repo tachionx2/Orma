@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -48,13 +49,21 @@ class Nav {
 }
 internal val pad = Modifier.padding(horizontal = 20.dp)
 
+/** How tightly the four cards of Today are set: the size of the number and the padding above and below. */
+private val BAND = listOf(38 to 10, 34 to 8, 30 to 6, 27 to 5, 24 to 4)
+private val LocalBand = compositionLocalOf { 0 }
+/** The loosest setting at which the four cards, the heading under them and its two lines of help fit in [room] dp without scrolling. */
+private fun bandFor(room: Float, font: Float): Int { for (i in BAND.indices) { val (n, p) = BAND[i]; val line = if (i >= 2) 19f else 22f
+    val card = (2 * line + n * 1.22f) * font + 12 + 2 * p + 2 * (if (i >= 2) 4 else 5); if (4 * card + (26 + 44) * font + 14 + 8 + 10 <= room) return i }
+    return BAND.lastIndex }
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Band(c: Color, label: String, over: Boolean, big: String, unit: String, sub: String, part: Double, on: () -> Unit) = Column(Modifier.padding(12.dp, 5.dp).fillMaxWidth().shadow(if (pal.dark) 0.dp else 10.dp, RoundedCornerShape(24.dp), clip = false, ambientColor = c, spotColor = c).clip(RoundedCornerShape(24.dp)).field(c).clickable(role = Role.Button, onClick = on).padding(18.dp, 10.dp)) {
+@Composable private fun Band(c: Color, label: String, over: Boolean, big: String, unit: String, sub: String, part: Double, on: () -> Unit) = Column(Modifier.padding(12.dp, (if (LocalBand.current >= 2) 4 else 5).dp).fillMaxWidth().shadow(if (pal.dark) 0.dp else 10.dp, RoundedCornerShape(24.dp), clip = false, ambientColor = c, spotColor = c).clip(RoundedCornerShape(24.dp)).field(c).clickable(role = Role.Button, onClick = on).padding(18.dp, BAND[LocalBand.current].second.dp)) {
+    val big0 = BAND[LocalBand.current].first; val small = if (LocalBand.current >= 2) 14 else 16
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { T(label); if (over) Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(10.dp, 2.dp)) { T(tr("Oltre il limite", "Over the limit"), size = 14, w = FontWeight.SemiBold, c = Color(0xFF141413), lines = 1) } }
-        Row(verticalAlignment = Alignment.Bottom) { T(big, size = 38, w = FontWeight.Bold, lines = 1); if (unit.isNotEmpty()) T(unit, Modifier.padding(start = 8.dp, bottom = 5.dp), 20, FontWeight.Bold) }
-        T(sub)
-        if (part >= 0) Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(5.dp).clip(CircleShape).background(Color.White.copy(.25f))) { Box(Modifier.fillMaxWidth(part.coerceIn(0.0, 1.0).toFloat()).fillMaxHeight().clip(CircleShape).background(Color.White)) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { T(label, size = small); if (over) Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(10.dp, 2.dp)) { T(tr("Oltre il limite", "Over the limit"), size = 14, w = FontWeight.SemiBold, c = Color(0xFF141413), lines = 1) } }
+        Row(verticalAlignment = Alignment.Bottom) { T(big, size = big0, w = FontWeight.Bold, lines = 1); if (unit.isNotEmpty()) T(unit, Modifier.padding(start = 8.dp, bottom = (big0 / 8).dp), big0 / 2 + 1, FontWeight.Bold) }
+        T(sub, size = small)
+        if (part >= 0) Box(Modifier.padding(top = (if (LocalBand.current >= 2) 5 else 7).dp).fillMaxWidth().height(5.dp).clip(CircleShape).background(Color.White.copy(.25f))) { Box(Modifier.fillMaxWidth(part.coerceIn(0.0, 1.0).toFloat()).fillMaxHeight().clip(CircleShape).background(Color.White)) }
     }
 }
 
@@ -62,6 +71,8 @@ internal val pad = Modifier.padding(horizontal = 20.dp)
     val d0 = Store.today(); val b = Store.budget(d0); val d = Store.ledger().day(d0); val me = Store.s.me; val steps = d.steps + Steps.live
     val burn = d.burn(me) + Body.stepKcal(Steps.live, 0, me); val g = Body.goal(me).kcal; val eaten = d.food?.get(0) ?: 0.0; val most = g + if (Store.s.addBurned) burn else 0.0; val left = most - eaten
     val list = remember(Store.rev, d0) { Store.entries.filter { Store.ledger().dateOf(it.t) == d0 || it.kind == Entry.TIME && it.end == 0L } }
+    BoxWithConstraints(Modifier.fillMaxSize()) { val level = bandFor(maxHeight.value, LocalDensity.current.fontScale)
+    CompositionLocalProvider(LocalBand provides level) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { if (b.budget > 0) Band(pal.money, tr("Puoi ancora spendere oggi", "You can still spend today"), b.leftToday < 0, Fmt.eur(b.leftToday), "", tr("${Fmt.eur0(b.leftMonth.toDouble())} di budget per ${b.daysLeft} giorni. Saldo ${Fmt.eur0(b.balance.toDouble())}", "${Fmt.eur0(b.leftMonth.toDouble())} of budget for ${b.daysLeft} days. Balance ${Fmt.eur0(b.balance.toDouble())}"), if (b.perDay > 0) b.today.toDouble() / b.perDay else 1.0) { nav.go(1) }
             else Band(pal.money, tr("Speso oggi", "Spent today"), false, Fmt.eur(d.expense), "", tr("Saldo ${Fmt.eur0(b.balance.toDouble())}. Imposta un budget per avere un limite.", "Balance ${Fmt.eur0(b.balance.toDouble())}. Set a budget to get a limit."), 0.0) { nav.go(1) } }
@@ -76,9 +87,9 @@ internal val pad = Modifier.padding(horizontal = 20.dp)
                 T(if (s.lastBackup == 0L) tr("Non hai ancora salvato una copia dei tuoi dati.", "You haven’t saved a copy of your data yet.") else tr("Non salvi una copia dei tuoi dati da più di un mese.", "You haven’t saved a copy of your data for over a month."), w = FontWeight.SemiBold)
                 Dim(tr("Serve se cambi o perdi il telefono.", "You’ll need it if you change or lose your phone."))
                 Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) { Btn(tr("Salva ora", "Save now"), Modifier.weight(1f)) { backup() }; Btn(tr("Più tardi", "Later"), Modifier.weight(1f), bg = pal.bg, fg = pal.ink) { Store.set(Store.s.copy(backupSnooze = System.currentTimeMillis())) } } } }
-        item { Head(tr("Registrato oggi", "Logged today"), pad); if (list.isEmpty()) Dim(tr("Tocca il microfono e di’ cosa hai speso, mangiato o fatto.", "Tap the microphone and say what you spent, ate or did."), pad) }
+        item { Head(tr("Registrato oggi", "Logged today"), pad, 14); if (list.isEmpty()) Dim(tr("Tocca il microfono e di’ cosa hai speso, mangiato o fatto.", "Tap the microphone and say what you spent, ate or did."), pad) }
         rows(list, open)
-    }
+    } } }
 }
 
 internal fun LazyListScope.rows(l: List<Entry>, open: (List<Long>) -> Unit) = items(l, key = { it.id }) { e -> Row0(e) { open(listOf(e.id)) } }
@@ -103,7 +114,7 @@ internal fun LazyListScope.rows(l: List<Entry>, open: (List<Long>) -> Unit) = it
 }
 
 /** The colour field every statistic starts with: period, number, chart. */
-@Composable internal fun Field0(nav: Nav, c: Color, a: LocalDate, b: LocalDate, k: List<Bucket>, big: String, sub: String, v: List<Double>, goal: Double, more: Boolean, fmt: (Double) -> String, first: Int = 1, top: @Composable () -> Unit = {}, extra: @Composable () -> Unit = {}) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).field(c).padding(20.dp, 14.dp, 20.dp, 20.dp)) {
+@Composable internal fun Field0(nav: Nav, c: Color, a: LocalDate, b: LocalDate, k: List<Bucket>, big: String, sub: String, v: List<Double>, goal: Double, more: Boolean, fmt: (Double) -> String, first: Int = 1, top: @Composable () -> Unit = {}, extra: @Composable () -> Unit = {}) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).field(c).padding(20.dp, 10.dp, 20.dp, 14.dp)) {
     val today = Store.today(); var cal by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         top()
